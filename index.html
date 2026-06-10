@@ -1,0 +1,2430 @@
+<html lang="pt-BR"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel Financeiro — Asilo São Vicente</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f4f1;--surface:#fff;--surface2:#f0efe9;--border:#e2e0d8;--border2:#ccc9bc;
+  --text:#1a1a18;--text2:#5a5a52;--text3:#9a9a8e;
+  --green:#0a6640;--green-bg:#e8f5ee;--green-bd:#a8dbb8;
+  --blue:#1a4fa0;--blue-bg:#e8eef8;--blue-bd:#a8bce0;
+  --red:#8a1f1f;--red-bg:#faeaea;--red-bd:#e0a8a8;
+  --amber:#7a4a08;--amber-bg:#fdf3e0;--amber-bd:#e0c878;
+  --r:10px;--r-sm:6px;
+}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh}
+
+/* HEADER */
+.header{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:100}
+.header h1{font-size:15px;font-weight:600}
+.header p{font-size:11px;color:var(--text3);margin-top:1px}
+.header-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.save-indicator{font-size:11px;color:var(--text3);padding:4px 10px;border-radius:20px;background:var(--green-bg);color:var(--green);border:1px solid var(--green-bd)}
+
+/* NAV */
+.nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;display:flex;gap:0;overflow-x:auto}
+.nav-btn{padding:10px 15px;font-size:12px;font-weight:500;color:var(--text2);border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;font-family:'Inter',sans-serif;transition:color .15s}
+.nav-btn:hover{color:var(--text)}
+.nav-btn.ativo{color:var(--text);border-bottom-color:var(--text);font-weight:600}
+.nav-btn.proj-tab{color:var(--green)}
+.nav-btn.proj-tab.ativo{border-bottom-color:var(--green)}
+.nav-btn.lancamento-tab{color:var(--blue)}
+.nav-btn.lancamento-tab.ativo{border-bottom-color:var(--blue)}
+
+/* CONTENT */
+.content{padding:20px 24px;max-width:1140px;margin:0 auto}
+.tab{display:none}.tab.ativo{display:block}
+
+/* TIPOGRAFIA */
+.secao{font-size:10px;color:var(--text3);font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
+.nota{font-size:11px;color:var(--text3);font-style:italic;margin-top:6px;line-height:1.5;margin-bottom:14px}
+
+/* CARDS */
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:10px;margin-bottom:18px}
+.card-m{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:13px 15px}
+.card-m .lbl{font-size:11px;color:var(--text3);margin-bottom:4px;line-height:1.3}
+.card-m .val{font-size:18px;font-weight:600;line-height:1.1}
+.card-m .sub{font-size:11px;color:var(--text3);margin-top:3px}
+.pos{color:var(--green)}.neg{color:var(--red)}.neu{color:var(--text)}
+
+/* LAYOUT */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:18px}
+@media(max-width:700px){.two-col,.three-col{grid-template-columns:1fr}}
+.box{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:15px 18px}
+.box h3{font-size:13px;font-weight:600;margin-bottom:12px;color:var(--text)}
+.divider{height:1px;background:var(--border);margin:16px 0}
+
+/* ALERTAS */
+.alerta{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-radius:var(--r);margin-bottom:16px;font-size:13px;line-height:1.5}
+.al-pos{background:var(--green-bg);color:var(--green);border:1px solid var(--green-bd)}
+.al-at{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-bd)}
+.al-neg{background:var(--red-bg);color:var(--red);border:1px solid var(--red-bd)}
+.al-info{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-bd)}
+
+/* DRE */
+.dre-secao{font-size:10px;font-weight:600;color:var(--text3);padding:9px 0 3px;letter-spacing:.04em;text-transform:uppercase}
+.dre-linha{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:13px;color:var(--text2);border-bottom:1px solid var(--border)}
+.dre-linha:last-child{border-bottom:none}
+.dre-linha.total{font-weight:600;color:var(--text)}
+.dre-linha.resultado{font-weight:600;font-size:14px;padding:8px 0;border-bottom:none}
+.dre-linha.sep{border-top:2px solid var(--border2);margin-top:4px;padding-top:8px;border-bottom:none}
+.dre-val{text-align:right;min-width:110px;flex-shrink:0;font-variant-numeric:tabular-nums}
+
+/* BADGES */
+.badge{display:inline-block;font-size:10px;padding:1px 6px;border-radius:20px;margin-left:5px;font-weight:500;vertical-align:middle}
+.b-proj{background:var(--green-bg);color:var(--green);border:1px solid var(--green-bd)}
+.b-conv{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-bd)}
+
+/* CONTAS */
+.conta-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:18px}
+.conta-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px}
+.conta-banco{font-size:10px;color:var(--text3);margin-bottom:1px}
+.conta-nome{font-size:11px;color:var(--text2);margin-bottom:4px;line-height:1.3}
+.conta-saldo{font-size:14px;font-weight:600}
+
+/* TABELAS */
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{font-size:10px;font-weight:600;color:var(--text3);text-align:left;padding:6px 8px;border-bottom:2px solid var(--border);white-space:nowrap}
+.tbl th.r{text-align:right}
+.tbl td{padding:6px 8px;color:var(--text2);border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
+.tbl td.r{text-align:right}
+.tbl tbody tr:last-child td{font-weight:600;color:var(--text);border-top:2px solid var(--border2);border-bottom:none}
+.tbl .proj-val{color:var(--green);font-weight:500}
+
+/* FORMULÁRIOS */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+@media(max-width:520px){.form-grid{grid-template-columns:1fr}}
+.fg label{display:block;font-size:11px;color:var(--text2);font-weight:500;margin-bottom:4px}
+.fg input,.fg select{width:100%;padding:8px 10px;border:1px solid var(--border2);border-radius:var(--r-sm);background:var(--surface);color:var(--text);font-size:13px;font-family:'Inter',sans-serif;outline:none}
+.fg input:focus,.fg select:focus{border-color:var(--blue);box-shadow:0 0 0 2px rgba(26,79,160,.1)}
+.fg input[readonly]{background:var(--surface2);color:var(--text2)}
+
+/* BOTÕES */
+.btn{padding:8px 16px;border-radius:var(--r-sm);cursor:pointer;font-size:13px;font-family:'Inter',sans-serif;font-weight:500;border:1px solid var(--border2);background:var(--surface2);color:var(--text);transition:background .15s}
+.btn:hover{background:var(--border)}
+.btn-primary{background:var(--text);color:#fff;border-color:var(--text)}
+.btn-primary:hover{background:#333}
+.btn-green{background:var(--green);color:#fff;border-color:var(--green)}
+.btn-green:hover{background:#085533}
+.btn-blue{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn-blue:hover{background:#153d80}
+.btn-sm{padding:5px 11px;font-size:12px}
+.btn-danger{color:var(--red);border-color:var(--red-bd);background:var(--red-bg)}
+.btn-danger:hover{background:var(--red-bd)}
+.flex-gap{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+
+/* PROJETOS */
+.proj-status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px;margin-bottom:12px}
+.barra-wrap{height:8px;background:var(--surface2);border-radius:4px;overflow:hidden;margin-top:6px;border:1px solid var(--border)}
+.barra-fill{height:100%;border-radius:4px;transition:width .4s}
+.hist-tbl{width:100%;border-collapse:collapse;font-size:12px}
+.hist-tbl th{font-size:10px;font-weight:600;color:var(--text3);text-align:right;padding:5px 8px;border-bottom:2px solid var(--border)}
+.hist-tbl th:first-child{text-align:left}
+.hist-tbl td{padding:5px 8px;border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums;color:var(--text2)}
+.hist-tbl td:first-child{text-align:left;color:var(--text);font-weight:500}
+.hist-tbl tbody tr:last-child td{border-bottom:none}
+
+/* MES SELECTOR */
+.mes-sel{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+.mes-lbl{font-size:11px;color:var(--text3);margin-right:4px}
+.mes-btn{font-size:12px;padding:4px 10px;border:1px solid var(--border2);border-radius:var(--r-sm);background:var(--surface);color:var(--text2);cursor:pointer;font-family:'Inter',sans-serif}
+.mes-btn:hover{background:var(--surface2)}
+.mes-btn.ativo{background:var(--text);color:#fff;border-color:var(--text);font-weight:500}
+
+/* IMPORT */
+.drop-area{border:2px dashed var(--border2);border-radius:var(--r);padding:32px;text-align:center;cursor:pointer;transition:border-color .2s;margin-bottom:16px}
+.drop-area:hover,.drop-area.drag-over{border-color:var(--blue);background:var(--blue-bg)}
+.drop-area p{font-size:13px;color:var(--text2);margin-bottom:6px}
+.drop-area span{font-size:11px;color:var(--text3)}
+.preview-tbl-wrap{overflow-x:auto;max-height:260px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--r-sm)}
+
+/* CHART */
+.chart-wrap{position:relative;width:100%;height:200px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div style="display:flex;align-items:center;gap:12px">
+    <img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAFXAtcDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD3+iiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAorE1zxFDoupaLZyAF9SuvIGew2nkf8CKD/AIFW3QAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFNkkSJC8jqiDqzHAFc5qnxA8LaShM2sW8r9o7ZvNY/985x+OKAOlrO1vXdO8Pac99qVwsMSjgdWc/3VHc15Zr3xsd1eHQdP2Z6XF3yfwQf1P4V5hqusajrl613qV3LczH+Jzwo9AOgHsKpRZDmlsaPinxVeeJvETaq5MOwgW0Yb/UqDlfxzyT619H+HtXTXvD1jqkYAFzEGZR0VujD8CCPwr5Rr2/4JaoZ9D1DTHOTazCVMn+Fx0H4qT/wKqktCYPU9SooorM1CiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAqvfX1pptnJd3txHb28Yy0kjYAp13dw2NnNd3MgjghQySOegUDJNfNXjPxle+LtUaWRmjsY2P2e2zwo/vH1Y+v4U0rkylY9A8QfGqKJng0Cx84g4+03OQp+iDk/iR9K8/wBS+IPirVCfO1m4jQ/wW5EIx6fLgn8TXM0VoopGTk2ST3M9y264nllPrI5b+dR0UUyQooooAK9Y+BsUh1PWJgD5awxoT7kkj+Rry6zs7nULyK0tIXmuJW2pGgySa+lfAvhZfCfhyOzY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ooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP//Z" alt="Asilo São Vicente de Paulo" style="height:44px;width:auto;object-fit:contain">
+    <div>
+      <h1 style="font-size:14px">Painel Financeiro</h1>
+      <p>Criciúma, SC · 70 idosos · dados salvos localmente no navegador</p>
+    </div>
+  </div>
+  <div class="header-actions" id="header-actions">
+    <span id="save-indicator" class="save-indicator" style="display:none">✓ Salvo</span>
+    <button class="btn btn-sm btn-green" onclick="exportarPublico()" title="Gera index.html pronto para subir no GitHub Pages">🌐 Exportar versão pública</button>
+    <button class="btn btn-sm" onclick="exportarJSON()">⬇ Exportar backup</button>
+    <label class="btn btn-sm" style="cursor:pointer">⬆ Importar backup<input type="file" accept=".json" style="display:none" onchange="importarJSON(event)"></label>
+  </div>
+</div>
+
+<div class="nav" id="navBar">
+  <button class="nav-btn ativo" onclick="showTab('dash')">Dashboard</button>
+  <button class="nav-btn lancamento-tab readonly-hide" onclick="showTab('lancar')">＋ Lançar DRE</button>
+  <button class="nav-btn" onclick="showTab('desp')">Despesas do mês</button>
+  <button class="nav-btn" onclick="showTab('comparativo')">📊 Comparativo DRE</button>
+  <button class="nav-btn readonly-hide" onclick="showTab('gerenciar-proj')" style="color:#7a4a08">⚙ Projetos</button>
+  <span id="nav-proj-btns"><button class="nav-btn proj-tab" onclick="showTab('p2')">Obra parte 2</button><button class="nav-btn proj-tab" onclick="showTab('p4')">Farmácia</button><button class="nav-btn proj-tab" onclick="showTab('p5')">Lavanderia</button><button class="nav-btn proj-tab" onclick="showTab('p6')">FEI SC</button></span>
+</div>
+
+<div class="content">
+
+<!-- ══════════════ DASHBOARD ══════════════ -->
+<div class="tab ativo" id="tab-dash">
+  <div class="mes-sel" id="dash-mes-sel"><span class="mes-lbl">Mês:</span><button class="mes-btn" onclick="mesSel='Jan/2026';document.querySelectorAll('.mes-btn').forEach(b=&gt;b.classList.remove('ativo'));this.classList.add('ativo');renderDash()">Jan/2026</button><button class="mes-btn" onclick="mesSel='Fev/2026';document.querySelectorAll('.mes-btn').forEach(b=&gt;b.classList.remove('ativo'));this.classList.add('ativo');renderDash()">Fev/2026</button><button class="mes-btn" onclick="mesSel='Mar/2026';document.querySelectorAll('.mes-btn').forEach(b=&gt;b.classList.remove('ativo'));this.classList.add('ativo');renderDash()">Mar/2026</button><button class="mes-btn" onclick="mesSel='Abr/2026';document.querySelectorAll('.mes-btn').forEach(b=&gt;b.classList.remove('ativo'));this.classList.add('ativo');renderDash()">Abr/2026</button><button class="mes-btn ativo" onclick="mesSel='Mai/2026';document.querySelectorAll('.mes-btn').forEach(b=&gt;b.classList.remove('ativo'));this.classList.add('ativo');renderDash()">Mai/2026</button></div>
+  <div id="dash-alerta"><div class="alerta al-pos">✅ <strong>Operação positiva em Mai/2026.</strong> Resultado operacional real: R$ 63.730,72. Despesas pagas com projetos: R$ 30.268,08 (fora do DRE).</div></div>
+
+  <!-- BLOCO RESUMO TOTAL -->
+  <p class="secao">Resumo total do mês — <span id="dash-mes-label">Mai/2026</span></p>
+  <div id="dash-resumo-total" style="margin-bottom:18px">
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+
+    <!-- Receita total -->
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px">
+      <div style="font-size:10px;color:var(--text3);font-weight:600;letter-spacing:.05em;margin-bottom:8px">TOTAL RECEITAS DO MÊS</div>
+      <div style="font-size:22px;font-weight:600;color:var(--green)">R$ 314.815,55</div>
+      <div style="margin-top:8px;font-size:12px;color:var(--text2);display:flex;flex-direction:column;gap:3px">
+        <span style="display:flex;justify-content:space-between"><span>Convênios públicos</span><span>R$ 89.853,58</span></span>
+        <span style="display:flex;justify-content:space-between"><span>Contribuições e doações</span><span>R$ 224.961,97</span></span>
+      </div>
+    </div>
+
+    <!-- Despesa total -->
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px">
+      <div style="font-size:10px;color:var(--text3);font-weight:600;letter-spacing:.05em;margin-bottom:8px">TOTAL DESPESAS DO MÊS</div>
+      <div style="font-size:22px;font-weight:600;color:var(--red)">R$ 281.352,91</div>
+      <div style="margin-top:8px;font-size:12px;color:var(--text2);display:flex;flex-direction:column;gap:3px">
+        <span style="display:flex;justify-content:space-between"><span>Pagas com receita própria</span><span>R$ 251.084,83</span></span>
+        <span style="display:flex;justify-content:space-between"><span style="color:var(--green)">Pagas com projetos</span><span style="color:var(--green)">R$ 30.268,08</span></span>
+      </div>
+    </div>
+
+    <!-- Resultado bruto -->
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px">
+      <div style="font-size:10px;color:var(--text3);font-weight:600;letter-spacing:.05em;margin-bottom:8px">RESULTADO DO MÊS</div>
+      <div style="font-size:16px;font-weight:600;color:var(--text3);margin-bottom:4px">
+        <span style="font-size:11px;display:block;margin-bottom:2px">Bruto (c/ projetos nas despesas)</span>
+        <span class="pos">R$ 33.462,64</span>
+      </div>
+      <div style="border-top:1px solid var(--border);padding-top:6px;margin-top:6px">
+        <span style="font-size:11px;display:block;margin-bottom:2px;color:var(--text3)">Real operacional (projetos separados)</span>
+        <span style="font-size:18px;font-weight:600" class="pos">R$ 63.730,72</span>
+      </div>
+    </div>
+
+    <!-- Saldo total das contas -->
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px">
+      <div style="font-size:10px;color:var(--text3);font-weight:600;letter-spacing:.05em;margin-bottom:8px">SALDO TOTAL EM CONTAS</div>
+      <div style="font-size:22px;font-weight:600;color:var(--text)">R$ 713.850,18</div>
+      <div style="margin-top:8px;font-size:12px;color:var(--text2);display:flex;flex-direction:column;gap:3px">
+        <span style="display:flex;justify-content:space-between"><span>Livre movimentação</span><span style="font-weight:600">R$ 132.242,54</span></span>
+        <span style="display:flex;justify-content:space-between"><span style="color:var(--blue)">Convênios (uso restrito)</span><span style="color:var(--blue)">R$ 86.547,09</span></span>
+        <span style="display:flex;justify-content:space-between"><span style="color:var(--green)">Em projetos (aplicado)</span><span style="color:var(--green)">R$ 495.060,55</span></span>
+      </div>
+    </div>
+
+  </div></div>
+
+  <p class="secao">Análise operacional (projetos separados)</p>
+  <div class="cards-grid" id="dash-cards"><div class="card-m"><div class="lbl">Receita operacional</div><div class="val neu">R$ 314.815,55</div><div class="sub">entradas do mês</div></div><div class="card-m"><div class="lbl">Despesas operacionais</div><div class="val neg">R$ 251.084,83</div><div class="sub">sem despesas de projetos</div></div><div class="card-m"><div class="lbl">Resultado operacional real</div><div class="val pos">R$ 63.730,72</div><div class="sub">operação própria</div></div><div class="card-m"><div class="lbl">Pago com projetos</div><div class="val pos">R$ 30.268,08</div><div class="sub">fora do DRE operacional</div></div><div class="card-m"><div class="lbl">Custo real por idoso</div><div class="val neu">R$ 3.586,93</div><div class="sub">era R$ 4.019,33 c/ projetos</div></div><div class="card-m"><div class="lbl">Receita por idoso</div><div class="val neu">R$ 1.291,47</div><div class="sub">contribuição mensal / idoso</div></div></div>
+  <div class="two-col">
+    <div>
+      <p class="secao">DRE operacional real</p>
+      <div class="box" id="dash-dre"><div class="dre-secao">Receitas operacionais</div><div class="dre-linha"><span>Contribuição idosos</span><span class="dre-val">R$ 90.403,09</span></div><div class="dre-linha"><span>Doações PF</span><span class="dre-val">R$ 26.385,70</span></div><div class="dre-linha"><span>Doações PJ</span><span class="dre-val">R$ 21.685,49</span></div><div class="dre-linha"><span>Convênios públicos<span class="badge b-conv">convênio</span></span><span class="dre-val">R$ 89.853,58</span></div><div class="dre-linha"><span>Eventos / campanhas</span><span class="dre-val">R$ 86.487,69</span></div><div class="dre-linha total sep"><span>Total receitas</span><span class="dre-val">R$ 314.815,55</span></div><div class="dre-secao">Despesas operacionais <small style="font-weight:400;text-transform:none">(projetos excluídos)</small></div><div class="dre-linha"><span>Funcionários</span><span class="dre-val neg">-R$ 148.773,83</span></div><div class="dre-linha"><span>Encargos sociais</span><span class="dre-val neg">-R$ 29.982,25</span></div><div class="dre-linha"><span>Alimentação</span><span class="dre-val neg">-R$ 27.922,49</span></div><div class="dre-linha"><span>Saúde / medicamentos</span><span class="dre-val neg">-R$ 1.814,02</span></div><div class="dre-linha"><span>Higiene / limpeza</span><span class="dre-val neg">-R$ 2.543,66</span></div><div class="dre-linha"><span>Energia</span><span class="dre-val neg">-R$ 4.024,00</span></div><div class="dre-linha"><span>Água e esgoto</span><span class="dre-val neg">-R$ 3.926,99</span></div><div class="dre-linha"><span>Gás</span><span class="dre-val neg">-R$ 3.258,02</span></div><div class="dre-linha"><span>Manutenção</span><span class="dre-val neg">-R$ 7.288,43</span></div><div class="dre-linha"><span>Serviços de terceiros</span><span class="dre-val neg">-R$ 15.594,75</span></div><div class="dre-linha"><span>Diversas</span><span class="dre-val neg">-R$ 5.956,39</span></div><div class="dre-linha total sep"><span>Total despesas operacionais</span><span class="dre-val neg">-R$ 251.084,83</span></div><div class="dre-linha resultado sep pos"><span>Resultado operacional real</span><span class="dre-val">R$ 63.730,72</span></div></div>
+    </div>
+    <div>
+      <p class="secao">Projetos — despesas pagas no mês</p>
+      <div class="box" id="dash-proj-resumo"><div class="dre-linha"><span>Funcionários<span class="badge b-proj">projeto</span></span><span class="dre-val pos">R$ 14.850,00</span></div><div class="dre-linha"><span>Higiene / limpeza<span class="badge b-proj">projeto</span></span><span class="dre-val pos">R$ 5.654,28</span></div><div class="dre-linha"><span>Serviços de terceiros<span class="badge b-proj">projeto</span></span><span class="dre-val pos">R$ 7.815,50</span></div><div class="dre-linha"><span>Saúde / medicamentos<span class="badge b-proj">projeto</span></span><span class="dre-val pos">R$ 1.948,30</span></div><div class="dre-linha total sep"><span>Total pago com projetos</span><span class="dre-val pos">R$ 30.268,08</span></div></div>
+      <div style="margin-top:14px">
+        <p class="secao">Evolução — resultado operacional</p>
+        <div class="box">
+          <div class="chart-wrap" style="height:170px"><canvas id="chartEvol" style="box-sizing: border-box; display: block; height: 170px; width: 500px;" width="500" height="170"></canvas></div>
+          <div style="display:flex;gap:14px;margin-top:8px;font-size:11px;color:var(--text3)">
+            <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:3px;background:#1a4fa0;display:inline-block"></span>Resultado final</span>
+            <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:#0a6640;display:inline-block"></span>Resultado op. real</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="secao">Saldos — livre movimentação</p>
+  <div class="conta-grid" id="dash-contas-livre">
+    <div class="conta-card"><div class="conta-banco">Brasil</div>
+    <div class="conta-nome">BB 2604-2 — Principal</div>
+    <div class="conta-saldo pos">R$ 114.078,30</div></div>
+    <div class="conta-card"><div class="conta-banco">Bradesco</div>
+    <div class="conta-nome">Bradesco 30% Idosos</div>
+    <div class="conta-saldo pos">R$ 5,04</div></div>
+    <div class="conta-card"><div class="conta-banco">Bradesco</div>
+    <div class="conta-nome">Bradesco 70%</div>
+    <div class="conta-saldo pos">R$ 26,61</div></div>
+    <div class="conta-card"><div class="conta-banco">Caixa Econ.</div>
+    <div class="conta-nome">Caixa Econômica — Livre</div>
+    <div class="conta-saldo pos">R$ 6.828,49</div></div>
+    <div class="conta-card"><div class="conta-banco">💵 Espécie</div>
+    <div class="conta-nome">Caixa (dinheiro físico)</div>
+    <div class="conta-saldo pos">R$ 11.304,10</div></div></div>
+  <p class="secao">Saldos — projetos</p>
+  <div class="conta-grid" id="dash-contas-proj"><div class="conta-card"><div class="conta-banco">BB 22202-x</div>
+    <div class="conta-nome">Obra parte 2<span class="badge b-proj">projeto</span></div>
+    <div class="conta-saldo pos">R$ 54.956,57</div></div><div class="conta-card"><div class="conta-banco">BB 21205-9</div>
+    <div class="conta-nome">Farmácia<span class="badge b-proj">projeto</span></div>
+    <div class="conta-saldo pos">R$ 98.097,12</div></div><div class="conta-card"><div class="conta-banco">BB 22199-6</div>
+    <div class="conta-nome">Lavanderia<span class="badge b-proj">projeto</span></div>
+    <div class="conta-saldo pos">R$ 55.146,45</div></div><div class="conta-card"><div class="conta-banco">BB 22899-0</div>
+    <div class="conta-nome">FEI SC<span class="badge b-proj">projeto</span></div>
+    <div class="conta-saldo pos">R$ 286.860,41</div></div></div>
+  <p class="secao">Saldos — convênios</p>
+  <div class="conta-grid" id="dash-contas-conv">
+    <div class="conta-card"><div class="conta-banco">Brasil</div>
+    <div class="conta-nome">3.5 Mi — 261879-6<span class="badge b-conv">convênio</span></div>
+    <div class="conta-saldo pos">R$ 23.944,65</div></div>
+    <div class="conta-card"><div class="conta-banco">Brasil</div>
+    <div class="conta-nome">Conv. Prefeitura — 261874-5<span class="badge b-conv">convênio</span></div>
+    <div class="conta-saldo pos">R$ 62.602,44</div></div></div>
+  <div class="divider"></div>
+  <div id="saldos-edit-section">
+  <p class="secao">Atualizar saldos manuais</p>
+  <p class="nota">Atualize conforme extrato bancário. Salvo automaticamente.</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px" id="dash-saldos-edit"><div class="fg">
+        <label>BB 2604-2 — Principal</label>
+        <input type="number" value="114078.30" step="0.01" onchange="setSaldoManual('BB 2604-2 — Principal','Mai/2026',parseFloat(this.value)||0);salvarEstado();renderDash()">
+      </div><div class="fg">
+        <label>BB 261879-6 — 3.5 Mi</label>
+        <input type="number" value="23944.65" step="0.01" onchange="setSaldoManual('BB 261879-6 — 3.5 Mi','Mai/2026',parseFloat(this.value)||0);salvarEstado();renderDash()">
+      </div><div class="fg">
+        <label>BB 261874-5 — Conv. Prefeitura</label>
+        <input type="number" value="62602.44" step="0.01" onchange="setSaldoManual('BB 261874-5 — Conv. Prefeitura','Mai/2026',parseFloat(this.value)||0);salvarEstado();renderDash()">
+      </div><div class="fg">
+        <label>Bradesco 30% Idosos</label>
+        <input type="number" value="5.04" step="0.01" onchange="setSaldoManual('Bradesco 30% Idosos','Mai/2026',parseFloat(this.value)||0);salvarEstado();renderDash()">
+      </div><div class="fg">
+        <label>Bradesco 70%</label>
+        <input type="number" value="26.61" step="0.01" onchange="setSaldoManual('Bradesco 70%','Mai/2026',parseFloat(this.value)||0);salvarEstado();renderDash()">
+      </div><div class="fg">
+        <label>Caixa — Livre</label>
+        <input type="number" value="6828.49" step="0.01" onchange="setSaldoManual('Caixa — Livre','Mai/2026',parseFloat(this.value)||0);salvarEstado();renderDash()">
+      </div><div class="fg">
+        <label>Caixa Econômica — Livre</label>
+        <input type="number" value="6828.49" step="0.01" onchange="setSaldoManual('Caixa Econômica — Livre','Mai/2026',parseFloat(this.value)||0);salvarEstado();renderDash()">
+      </div><div class="fg">
+        <label>💵 Caixa (dinheiro físico) <span style="font-weight:400;color:var(--text3)">(espécie)</span></label>
+        <input type="number" value="11304.10" step="0.01" onchange="setSaldoManual('Caixa (dinheiro físico)','Mai/2026',parseFloat(this.value)||0);salvarEstado();renderDash()" style="border-color:var(--amber-bd);background:var(--amber-bg)">
+      </div></div>
+  </div>
+</div>
+
+<!-- ══════════════ LANÇAR DRE ══════════════ -->
+<div class="tab" id="tab-lancar">
+  <div class="two-col" style="margin-bottom:0">
+    <div>
+      <p class="secao">1 — Selecione o mês</p>
+      <div class="box" style="margin-bottom:16px">
+        <div class="form-grid">
+          <div class="fg"><label>Mês de referência</label>
+            <select id="imp-mes">
+              <option value="">Selecione…</option>
+              <option>Jan/2026</option><option>Fev/2026</option><option>Mar/2026</option>
+              <option>Abr/2026</option><option>Mai/2026</option><option>Jun/2026</option>
+              <option>Jul/2026</option><option>Ago/2026</option><option>Set/2026</option>
+              <option>Out/2026</option><option>Nov/2026</option><option>Dez/2026</option>
+            </select>
+          </div>
+          <div class="fg"><label>Nº de idosos no mês</label>
+            <input type="number" id="imp-idosos" value="70" min="1"></div>
+        </div>
+      </div>
+
+      <p class="secao">2 — Importar Excel / CSV</p>
+      <div class="box" style="margin-bottom:16px">
+        <div class="alerta al-info" style="margin-bottom:12px">
+          ℹ️ <span>O arquivo deve ter duas colunas: <strong>Categoria</strong> e <strong>Valor</strong>. Receitas com valor positivo, despesas com valor negativo (ou positivo — você define abaixo). <a href="#" onclick="baixarModelo();return false" style="color:var(--blue)">Baixar modelo Excel</a></span>
+        </div>
+        <div class="drop-area" id="drop-area" onclick="document.getElementById('file-input').click()">
+          <p>📂 Clique ou arraste o arquivo aqui</p>
+          <span>Aceita .xlsx, .xls ou .csv</span>
+          <input type="file" id="file-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleFile(event)">
+        </div>
+        <div id="import-preview" style="display:none">
+          <p class="secao">Pré-visualização</p>
+          <div class="preview-tbl-wrap" id="preview-tbl-wrap"></div>
+        </div>
+      </div>
+
+      <p class="secao">3 — Ou preencha manualmente</p>
+      <div class="box">
+        <h3>Receitas</h3>
+        <div id="rec-fields"></div>
+        <div class="divider"></div>
+        <h3>Despesas</h3>
+        <div id="desp-fields"></div>
+        <div class="divider"></div>
+        <h3>Despesas pagas com projetos <span class="badge b-proj">fora do DRE</span></h3>
+        <p style="font-size:12px;color:var(--text3);margin-bottom:10px">Informe o que foi pago com recurso de projeto dentro de cada categoria de despesa.</p>
+        <div id="proj-desp-fields"></div>
+      </div>
+    </div>
+
+    <div>
+      <p class="secao">4 — Resultado calculado</p>
+      <div class="box" style="position:sticky;top:70px">
+        <div id="preview-resultado">
+          <p style="font-size:13px;color:var(--text3)">Preencha os campos ao lado para ver o resultado.</p>
+        </div>
+        <div class="flex-gap" style="margin-top:16px">
+          <button class="btn btn-green" onclick="salvarDRE()">✓ Salvar mês no painel</button>
+          <button class="btn" onclick="limparImport()">Limpar</button>
+        </div>
+        <div id="lancar-msg" style="margin-top:10px;font-size:13px"></div>
+      </div>
+
+      <div style="margin-top:16px">
+        <p class="secao">Meses já lançados</p>
+        <div class="box" id="meses-lancados">
+          <p style="font-size:13px;color:var(--text3)">Nenhum mês lançado ainda.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ DESPESAS DO MÊS ══════════════ -->
+<div class="tab" id="tab-desp">
+  <div class="mes-sel" id="desp-mes-sel">
+    <span class="mes-lbl">Mês:</span>
+  </div>
+  <p class="secao">Total de despesas pagas — todas as fontes</p>
+  <div class="cards-grid" id="desp-cards"></div>
+  <div class="two-col">
+    <div>
+      <p class="secao">Detalhamento por categoria</p>
+      <div class="box">
+        <table class="tbl">
+          <thead><tr><th>Categoria</th><th class="r">Total pago</th><th class="r">Com projetos</th><th class="r">Operacional</th></tr></thead>
+          <tbody id="desp-tbody"></tbody>
+        </table>
+      </div>
+      <p class="nota">* Verde = pago com recurso de projeto (fora do DRE operacional)</p>
+    </div>
+    <div>
+      <p class="secao">Composição das despesas</p>
+      <div class="box">
+        <div class="chart-wrap"><canvas id="chartDespComp"></canvas></div>
+        <div style="display:flex;gap:14px;margin-top:8px;font-size:11px;color:var(--text3)">
+          <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:#1a4fa0;display:inline-block"></span>Operacional</span>
+          <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:#0a6640;display:inline-block"></span>Projetos</span>
+        </div>
+      </div>
+      <div style="margin-top:14px">
+        <p class="secao">Evolução mensal — despesas totais</p>
+        <div class="box"><div class="chart-wrap" style="height:160px"><canvas id="chartDespEvol"></canvas></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ COMPARATIVO DRE ══════════════ -->
+<div class="tab" id="tab-comparativo">
+
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px">
+    <div>
+      <p class="secao" style="margin-bottom:2px">Comparativo DRE — todos os meses lançados</p>
+      <p style="font-size:12px;color:var(--text3)">Receitas, despesas e resultado mês a mês com análise de variações</p>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <label style="font-size:12px;color:var(--text2)">Visualizar:</label>
+      <select id="comp-modo" onchange="renderComparativo()" style="font-size:12px;padding:5px 8px;border:1px solid var(--border2);border-radius:var(--r-sm);background:var(--surface);font-family:'Inter',sans-serif">
+        <option value="receitas">Receitas</option>
+        <option value="despesas" selected="">Despesas</option>
+        <option value="ambos">Receitas + Despesas</option>
+        <option value="resultado">Resultado</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Análise automática -->
+  <div id="comp-analise" style="margin-bottom:18px"></div>
+
+  <!-- Cards resumo por mês -->
+  <p class="secao">Resultado operacional real por mês</p>
+  <div id="comp-cards-meses" style="margin-bottom:18px"></div>
+
+  <!-- Gráficos -->
+  <div class="two-col" style="margin-bottom:18px">
+    <div>
+      <p class="secao">Evolução de receitas e despesas</p>
+      <div class="box"><div class="chart-wrap" style="height:220px"><canvas id="chartCompEvolucao"></canvas></div>
+        <div id="comp-legenda-evol" style="display:flex;gap:14px;margin-top:8px;flex-wrap:wrap;font-size:11px;color:var(--text3)"></div>
+      </div>
+    </div>
+    <div>
+      <p class="secao">Variação das categorias — último vs. penúltimo mês</p>
+      <div class="box"><div class="chart-wrap" style="height:220px"><canvas id="chartCompVariacao"></canvas></div></div>
+    </div>
+  </div>
+
+  <!-- Tabela comparativa -->
+  <p class="secao">Tabela detalhada — <span id="comp-titulo-tabela">todas as categorias</span></p>
+  <div class="box" style="overflow-x:auto;margin-bottom:18px">
+    <table class="tbl" id="comp-tabela" style="min-width:600px"></table>
+  </div>
+
+</div>
+
+<!-- ══════════════ GERENCIAR PROJETOS ══════════════ -->
+<div class="tab" id="tab-gerenciar-proj">
+  <div class="two-col">
+    <div>
+      <p class="secao">Adicionar novo projeto</p>
+      <div class="box">
+        <div class="form-grid">
+          <div class="fg" style="grid-column:1/-1"><label>Nome / apelido</label>
+            <input type="text" id="np-nome" placeholder="Ex: Reforma Cozinha"></div>
+          <div class="fg"><label>Banco</label>
+            <input type="text" id="np-banco" placeholder="BB / Bradesco / Caixa" value="BB"></div>
+          <div class="fg"><label>Nº da conta</label>
+            <input type="text" id="np-conta" placeholder="Ex: 99999-0"></div>
+          <div class="fg"><label>Valor total captado (R$)</label>
+            <input type="number" id="np-total" placeholder="0,00" step="0.01"></div>
+          <div class="fg"><label>Vencimento</label>
+            <input type="text" id="np-venc" placeholder="DD/MM/AAAA"></div>
+        </div>
+        <button class="btn btn-green" onclick="adicionarProjeto()">＋ Adicionar projeto</button>
+        <div id="np-msg" style="margin-top:8px;font-size:13px"></div>
+      </div>
+    </div>
+    <div>
+      <p class="secao">Projetos ativos</p>
+      <div class="box" id="lista-projetos"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ ABAS PROJETOS ══════════════ -->
+<div id="proj-tabs-container">
+    <div class="tab" id="tab-p2">
+      <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:4px">
+        <h2 style="font-size:17px;font-weight:600">Obra parte 2</h2>
+        <span class="badge b-proj">projeto</span>
+      </div>
+      <p style="font-size:12px;color:var(--text3);margin-bottom:18px">BB — Conta 22202-x</p>
+      <div class="two-col" style="margin-bottom:16px">
+        <div class="box">
+          <h3>Informações do projeto</h3>
+          <div class="form-grid">
+            <div class="fg"><label>Valor total captado (R$)</label>
+              <input type="number" id="p2-total" value="1210000" placeholder="0,00" step="0.01"></div>
+            <div class="fg"><label>Vencimento</label>
+              <input type="text" id="p2-venc" value="19/11/2026" placeholder="DD/MM/AAAA"></div>
+          </div>
+          <button class="btn btn-primary" onclick="salvarInfoProj('p2')">Salvar informações</button>
+        </div>
+        <div class="box"><h3>Situação atual</h3><div id="p2-status"><div class="proj-status-grid">
+    <div class="card-m"><div class="lbl">Valor captado</div><div class="val neu" style="font-size:15px">R$ 1.210.000,00</div></div>
+    <div class="card-m"><div class="lbl">Saldo atual</div><div class="val pos" style="font-size:15px">R$ 54.956,57</div></div>
+    <div class="card-m"><div class="lbl">Vencimento</div><div class="val neu" style="font-size:13px">19/11/2026</div></div>
+  </div><p style="font-size:12px;color:var(--text3);margin-bottom:5px">Utilizado: <strong>95%</strong> de R$ 1.210.000,00</p>
+    <div class="barra-wrap"><div class="barra-fill" style="width:95%;background:#0a6640"></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+      <div class="card-m"><div class="lbl">Total rendimentos</div><div class="val pos">R$ 27.956,57</div></div>
+      <div class="card-m"><div class="lbl">Total despesas</div><div class="val neg">R$ 1.183.000,00</div></div>
+    </div></div></div>
+      </div>
+      <div class="two-col">
+        <div>
+          <p class="secao" id="p2-form-titulo">Lançar mês</p>
+          <div class="box">
+            <div class="form-grid">
+              <div class="fg" style="grid-column:1/-1"><label>Mês de referência</label>
+                <input type="text" id="p2-mes" placeholder="Ex: Jun/2026"></div>
+              <div class="fg"><label>Saldo inicial (R$)</label>
+                <input type="number" id="p2-si" placeholder="0,00" step="0.01" oninput="autoCalcProj('p2')"></div>
+              <div class="fg"><label>Rendimentos (R$)</label>
+                <input type="number" id="p2-rend" placeholder="0,00" step="0.01" oninput="autoCalcProj('p2')"></div>
+              <div class="fg"><label>Despesas pagas (R$)</label>
+                <input type="number" id="p2-desp" placeholder="0,00" step="0.01" oninput="autoCalcProj('p2')"></div>
+              <div class="fg"><label>Saldo final (calculado)</label>
+                <input type="number" id="p2-sf" placeholder="automático" step="0.01" style="background:var(--surface2)" readonly=""></div>
+            </div>
+            <div class="flex-gap">
+              <button class="btn btn-green" id="p2-btn-lancar" onclick="lancarMesProj('p2')">✓ Lançar mês</button>
+              <button class="btn" onclick="limparFormProj('p2')">Cancelar</button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <p class="secao">Histórico de lançamentos</p>
+          <div class="box" id="p2-hist"><div style="overflow-x:auto"><table class="hist-tbl">
+    <thead><tr>
+      <th style="text-align:left">Mês</th>
+      <th>Saldo inicial</th><th>Rendimentos</th><th>Despesas</th><th>Saldo final</th>
+      <th style="text-align:center">Ações</th>
+    </tr></thead>
+    <tbody><tr>
+      <td>MAR/2025</td>
+      <td>62.834,47</td>
+      <td style="color:var(--green)">+685,33</td>
+      <td style="color:var(--red)">-3.000,00</td>
+      <td style="font-weight:600;color:var(--green)">60.519,80</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p2','MAR/2025')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p2','MAR/2025')">Excluir</button>
+      </td>
+    </tr><tr>
+      <td>MAI/2025</td>
+      <td>1.210.000,00</td>
+      <td style="color:var(--green)">+4.559,06</td>
+      <td style="color:var(--red)">-0,00</td>
+      <td style="font-weight:600;color:var(--green)">1.214.559,06</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p2','MAI/2025')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p2','MAI/2025')">Excluir</button>
+      </td>
+    </tr><tr>
+      <td>JUN/2025</td>
+      <td>1.214.559,06</td>
+      <td style="color:var(--green)">+11.426,20</td>
+      <td style="color:var(--red)">-100.000,00</td>
+      <td style="font-weight:600;color:var(--green)">1.125.985,26</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p2','JUN/2025')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p2','JUN/2025')">Excluir</button>
+      </td>
+    </tr><tr>
+      <td>JUL/2025</td>
+      <td>1.125.985,26</td>
+      <td style="color:var(--green)">+5.667,20</td>
+      <td style="color:var(--red)">-687.474,00</td>
+      <td style="font-weight:600;color:var(--green)">444.178,46</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p2','JUL/2025')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p2','JUL/2025')">Excluir</button>
+      </td>
+    </tr><tr>
+      <td>AGO/2025</td>
+      <td>444.178,46</td>
+      <td style="color:var(--green)">+1.671,46</td>
+      <td style="color:var(--red)">-368.526,00</td>
+      <td style="font-weight:600;color:var(--green)">77.323,92</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p2','AGO/2025')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p2','AGO/2025')">Excluir</button>
+      </td>
+    </tr><tr>
+      <td>SET/2025</td>
+      <td>77.323,92</td>
+      <td style="color:var(--green)">+844,05</td>
+      <td style="color:var(--red)">-3.000,00</td>
+      <td style="font-weight:600;color:var(--green)">75.167,97</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p2','SET/2025')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p2','SET/2025')">Excluir</button>
+      </td>
+    </tr><tr>
+      <td>OUT/2025</td>
+      <td>75.167,97</td>
+      <td style="color:var(--green)">+845,91</td>
+      <td style="color:var(--red)">-3.000,00</td>
+      <td style="font-weight:600;color:var(--green)">73.013,88</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p2','OUT/2025')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p2','OUT/2025')">Excluir</button>
+      </td>
+    </tr><tr>
+      <td>NOV/2025</td>
+      <td>73.013,88</td>
+      <td style="color:var(--green)">+253,91</td>
+      <td style="color:var(--red)">-3.000,00</td>
+      <td style="font-weight:600;color:var(--green)">69.759,97</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p2','NOV/2025')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p2','NOV/2025')">Excluir</button>
+      </td>
+    </tr><tr>
+      <td>DEZ/2025</td>
+      <td>69.759,97</td>
+      <td style="color:var(--green)">+775,54</td>
+      <td style="color:var(--red)">-3.000,00</td>
+      <td style="font-weight:600;color:var(--green)">67.535,51</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p2','DEZ/2025')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p2','DEZ/2025')">Excluir</button>
+      </td>
+    </tr><tr>
+      <td>JAN/2026</td>
+      <td>67.535,51</td>
+      <td style="color:var(--green)">+716,51</td>
+      <td style="color:var(--red)">-3.000,00</td>
+      <td style="font-weight:600;color:var(--green)">65.252,02</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p2','JAN/2026')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p2','JAN/2026')">Excluir</button>
+      </td>
+    </tr><tr>
+      <td>FEV/2026</td>
+      <td>65.252,02</td>
+      <td style="color:var(--green)">+582,45</td>
+      <td style="color:var(--red)">-3.000,00</td>
+      <td style="font-weight:600;color:var(--green)">62.834,47</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p2','FEV/2026')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p2','FEV/2026')">Excluir</button>
+      </td>
+    </tr><tr>
+      <td>ABR/2026</td>
+      <td>60.519,80</td>
+      <td style="color:var(--green)">+569,83</td>
+      <td style="color:var(--red)">-3.000,00</td>
+      <td style="font-weight:600;color:var(--green)">58.089,63</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p2','ABR/2026')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p2','ABR/2026')">Excluir</button>
+      </td>
+    </tr><tr>
+      <td>MAI/2026</td>
+      <td>58.089,63</td>
+      <td style="color:var(--green)">+133,06</td>
+      <td style="color:var(--red)">-3.000,00</td>
+      <td style="font-weight:600;color:var(--green)">54.956,57</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p2','MAI/2026')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p2','MAI/2026')">Excluir</button>
+      </td>
+    </tr></tbody>
+  </table></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="tab" id="tab-p4">
+      <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:4px">
+        <h2 style="font-size:17px;font-weight:600">Farmácia</h2>
+        <span class="badge b-proj">projeto</span>
+      </div>
+      <p style="font-size:12px;color:var(--text3);margin-bottom:18px">BB — Conta 21205-9</p>
+      <div class="two-col" style="margin-bottom:16px">
+        <div class="box">
+          <h3>Informações do projeto</h3>
+          <div class="form-grid">
+            <div class="fg"><label>Valor total captado (R$)</label>
+              <input type="number" id="p4-total" value="350305" placeholder="0,00" step="0.01"></div>
+            <div class="fg"><label>Vencimento</label>
+              <input type="text" id="p4-venc" value="25/04/2027" placeholder="DD/MM/AAAA"></div>
+          </div>
+          <button class="btn btn-primary" onclick="salvarInfoProj('p4')">Salvar informações</button>
+        </div>
+        <div class="box"><h3>Situação atual</h3><div id="p4-status"><div class="proj-status-grid">
+    <div class="card-m"><div class="lbl">Valor captado</div><div class="val neu" style="font-size:15px">R$ 350.305,00</div></div>
+    <div class="card-m"><div class="lbl">Saldo atual</div><div class="val pos" style="font-size:15px">R$ 98.097,12</div></div>
+    <div class="card-m"><div class="lbl">Vencimento</div><div class="val neu" style="font-size:13px">25/04/2027</div></div>
+  </div><p style="font-size:12px;color:var(--text3);margin-bottom:5px">Utilizado: <strong>72%</strong> de R$ 350.305,00</p>
+    <div class="barra-wrap"><div class="barra-fill" style="width:72%;background:#0a6640"></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+      <div class="card-m"><div class="lbl">Total rendimentos</div><div class="val pos">R$ 19.389,17</div></div>
+      <div class="card-m"><div class="lbl">Total despesas</div><div class="val neg">R$ 274.194,00</div></div>
+    </div></div></div>
+      </div>
+      <div class="two-col">
+        <div>
+          <p class="secao" id="p4-form-titulo">Lançar mês</p>
+          <div class="box">
+            <div class="form-grid">
+              <div class="fg" style="grid-column:1/-1"><label>Mês de referência</label>
+                <input type="text" id="p4-mes" placeholder="Ex: Jun/2026"></div>
+              <div class="fg"><label>Saldo inicial (R$)</label>
+                <input type="number" id="p4-si" placeholder="0,00" step="0.01" oninput="autoCalcProj('p4')"></div>
+              <div class="fg"><label>Rendimentos (R$)</label>
+                <input type="number" id="p4-rend" placeholder="0,00" step="0.01" oninput="autoCalcProj('p4')"></div>
+              <div class="fg"><label>Despesas pagas (R$)</label>
+                <input type="number" id="p4-desp" placeholder="0,00" step="0.01" oninput="autoCalcProj('p4')"></div>
+              <div class="fg"><label>Saldo final (calculado)</label>
+                <input type="number" id="p4-sf" placeholder="automático" step="0.01" style="background:var(--surface2)" readonly=""></div>
+            </div>
+            <div class="flex-gap">
+              <button class="btn btn-green" id="p4-btn-lancar" onclick="lancarMesProj('p4')">✓ Lançar mês</button>
+              <button class="btn" onclick="limparFormProj('p4')">Cancelar</button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <p class="secao">Histórico de lançamentos</p>
+          <div class="box" id="p4-hist"><div style="overflow-x:auto"><table class="hist-tbl">
+    <thead><tr>
+      <th style="text-align:left">Mês</th>
+      <th>Saldo inicial</th><th>Rendimentos</th><th>Despesas</th><th>Saldo final</th>
+      <th style="text-align:center">Ações</th>
+    </tr></thead>
+    <tbody><tr>
+      <td>MAI/2025</td>
+      <td>113.115,71</td>
+      <td style="color:var(--green)">+339,77</td>
+      <td style="color:var(--red)">-14.678,82</td>
+      <td style="font-weight:600;color:var(--green)">98.097,12</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p4','MAI/2025')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p4','MAI/2025')">Excluir</button>
+      </td>
+    </tr><tr>
+      <td>JUN/2025</td>
+      <td>300.002,59</td>
+      <td style="color:var(--green)">+2.926,50</td>
+      <td style="color:var(--red)">-16.053,00</td>
+      <td style="font-weight:600;color:var(--green)">286.876,09</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p4','JUN/2025')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p4','JUN/2025')">Excluir</button>
+      </td>
+    </tr><tr>
+      <td>JUL/2025</td>
+      <td>286.876,09</td>
+      <td style="color:var(--green)">+3.145,34</td>
+      <td style="color:var(--red)">-21.237,50</td>
+      <td style="font-weight:600;color:var(--green)">268.783,93</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p4','JUL/2025')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p4','JUL/2025')">Excluir</button>
+      </td>
+    </tr><tr>
+      <td>AGO/2025</td>
+      <td>268.783,93</td>
+      <td style="color:var(--green)">+2.697,88</td>
+      <td style="color:var(--red)">-15.093,50</td>
+      <td style="font-weight:600;color:var(--green)">256.388,31</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p4','AGO/2025')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p4','AGO/2025')">Excluir</button>
+      </td>
+    </tr><tr>
+      <td>SET/2025</td>
+      <td>256.388,31</td>
+      <td style="color:var(--green)">+2.003,16</td>
+      <td style="color:var(--red)">-53.215,27</td>
+      <td style="font-weight:600;color:var(--green)">205.176,20</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p4','SET/2025')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p4','SET/2025')">Excluir</button>
+      </td>
+    </tr><tr>
+      <td>OUT/2025</td>
+      <td>205.176,20</td>
+      <td style="color:var(--green)">+2.094,30</td>
+      <td style="color:var(--red)">-18.480,07</td>
+      <td style="font-weight:600;color:var(--green)">188.790,43</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p4','OUT/2025')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p4','OUT/2025')">Excluir</button>
+      </td>
+    </tr><tr>
+      <td>NOV/2025</td>
+      <td>226.671,20</td>
+      <td style="color:var(--green)">+360,03</td>
+      <td style="color:var(--red)">-21.520,33</td>
+      <td style="font-weight:600;color:var(--green)">204.790,84</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p4','NOV/2025')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p4','NOV/2025')">Excluir</button>
+      </td>
+    </tr><tr>
+      <td>DEZ/2025</td>
+      <td>204.790,84</td>
+      <td style="color:var(--green)">+2.117,38</td>
+      <td style="color:var(--red)">-31.063,50</td>
+      <td style="font-weight:600;color:var(--green)">175.844,72</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p4','DEZ/2025')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p4','DEZ/2025')">Excluir</button>
+      </td>
+    </tr><tr>
+      <td>JAN/2026</td>
+      <td>175.844,72</td>
+      <td style="color:var(--green)">+1.676,41</td>
+      <td style="color:var(--red)">-22.453,48</td>
+      <td style="font-weight:600;color:var(--green)">155.067,65</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p4','JAN/2026')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p4','JAN/2026')">Excluir</button>
+      </td>
+    </tr><tr>
+      <td>FEV/2026</td>
+      <td>155.067,65</td>
+      <td style="color:var(--green)">+1.319,76</td>
+      <td style="color:var(--red)">-11.198,03</td>
+      <td style="font-weight:600;color:var(--green)">145.189,38</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p4','FEV/2026')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p4','FEV/2026')">Excluir</button>
+      </td>
+    </tr><tr>
+      <td>MAR/2026</td>
+      <td>145.189,38</td>
+      <td style="color:var(--green)">+1.415,07</td>
+      <td style="color:var(--red)">-18.353,39</td>
+      <td style="font-weight:600;color:var(--green)">128.251,06</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p4','MAR/2026')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p4','MAR/2026')">Excluir</button>
+      </td>
+    </tr><tr>
+      <td>ABR/2026</td>
+      <td>128.251,06</td>
+      <td style="color:var(--green)">+1.032,94</td>
+      <td style="color:var(--red)">-16.168,29</td>
+      <td style="font-weight:600;color:var(--green)">113.115,71</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p4','ABR/2026')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p4','ABR/2026')">Excluir</button>
+      </td>
+    </tr><tr>
+      <td>MAI/2026</td>
+      <td>113.115,71</td>
+      <td style="color:var(--green)">+339,77</td>
+      <td style="color:var(--red)">-14.678,82</td>
+      <td style="font-weight:600;color:var(--green)">98.097,12</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p4','MAI/2026')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p4','MAI/2026')">Excluir</button>
+      </td>
+    </tr></tbody>
+  </table></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="tab" id="tab-p5">
+      <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:4px">
+        <h2 style="font-size:17px;font-weight:600">Lavanderia</h2>
+        <span class="badge b-proj">projeto</span>
+      </div>
+      <p style="font-size:12px;color:var(--text3);margin-bottom:18px">BB — Conta 22199-6</p>
+      <div class="two-col" style="margin-bottom:16px">
+        <div class="box">
+          <h3>Informações do projeto</h3>
+          <div class="form-grid">
+            <div class="fg"><label>Valor total captado (R$)</label>
+              <input type="number" id="p5-total" value="149515.87" placeholder="0,00" step="0.01"></div>
+            <div class="fg"><label>Vencimento</label>
+              <input type="text" id="p5-venc" value="19/12/2026" placeholder="DD/MM/AAAA"></div>
+          </div>
+          <button class="btn btn-primary" onclick="salvarInfoProj('p5')">Salvar informações</button>
+        </div>
+        <div class="box"><h3>Situação atual</h3><div id="p5-status"><div class="proj-status-grid">
+    <div class="card-m"><div class="lbl">Valor captado</div><div class="val neu" style="font-size:15px">R$ 149.515,87</div></div>
+    <div class="card-m"><div class="lbl">Saldo atual</div><div class="val pos" style="font-size:15px">R$ 55.146,45</div></div>
+    <div class="card-m"><div class="lbl">Vencimento</div><div class="val neu" style="font-size:13px">19/12/2026</div></div>
+  </div><p style="font-size:12px;color:var(--text3);margin-bottom:5px">Utilizado: <strong>63%</strong> de R$ 149.515,87</p>
+    <div class="barra-wrap"><div class="barra-fill" style="width:63%;background:#0a6640"></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+      <div class="card-m"><div class="lbl">Total rendimentos</div><div class="val pos">R$ 3.730,22</div></div>
+      <div class="card-m"><div class="lbl">Total despesas</div><div class="val neg">R$ 98.099,64</div></div>
+    </div></div></div>
+      </div>
+      <div class="two-col">
+        <div>
+          <p class="secao" id="p5-form-titulo">Lançar mês</p>
+          <div class="box">
+            <div class="form-grid">
+              <div class="fg" style="grid-column:1/-1"><label>Mês de referência</label>
+                <input type="text" id="p5-mes" placeholder="Ex: Jun/2026"></div>
+              <div class="fg"><label>Saldo inicial (R$)</label>
+                <input type="number" id="p5-si" placeholder="0,00" step="0.01" oninput="autoCalcProj('p5')"></div>
+              <div class="fg"><label>Rendimentos (R$)</label>
+                <input type="number" id="p5-rend" placeholder="0,00" step="0.01" oninput="autoCalcProj('p5')"></div>
+              <div class="fg"><label>Despesas pagas (R$)</label>
+                <input type="number" id="p5-desp" placeholder="0,00" step="0.01" oninput="autoCalcProj('p5')"></div>
+              <div class="fg"><label>Saldo final (calculado)</label>
+                <input type="number" id="p5-sf" placeholder="automático" step="0.01" style="background:var(--surface2)" readonly=""></div>
+            </div>
+            <div class="flex-gap">
+              <button class="btn btn-green" id="p5-btn-lancar" onclick="lancarMesProj('p5')">✓ Lançar mês</button>
+              <button class="btn" onclick="limparFormProj('p5')">Cancelar</button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <p class="secao">Histórico de lançamentos</p>
+          <div class="box" id="p5-hist"><div style="overflow-x:auto"><table class="hist-tbl">
+    <thead><tr>
+      <th style="text-align:left">Mês</th>
+      <th>Saldo inicial</th><th>Rendimentos</th><th>Despesas</th><th>Saldo final</th>
+      <th style="text-align:center">Ações</th>
+    </tr></thead>
+    <tbody><tr>
+      <td>DEZ/2025</td>
+      <td>149.515,87</td>
+      <td style="color:var(--green)">+355,87</td>
+      <td style="color:var(--red)">-0,00</td>
+      <td style="font-weight:600;color:var(--green)">149.871,74</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p5','DEZ/2025')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p5','DEZ/2025')">Excluir</button>
+      </td>
+    </tr><tr>
+      <td>JAN/2026</td>
+      <td>149.871,74</td>
+      <td style="color:var(--green)">+1.397,76</td>
+      <td style="color:var(--red)">-13.560,00</td>
+      <td style="font-weight:600;color:var(--green)">137.709,50</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p5','JAN/2026')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p5','JAN/2026')">Excluir</button>
+      </td>
+    </tr><tr>
+      <td>FEV/2026</td>
+      <td>137.709,50</td>
+      <td style="color:var(--green)">+794,16</td>
+      <td style="color:var(--red)">-72.402,45</td>
+      <td style="font-weight:600;color:var(--green)">66.101,21</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p5','FEV/2026')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p5','FEV/2026')">Excluir</button>
+      </td>
+    </tr><tr>
+      <td>MAR/2026</td>
+      <td>66.101,21</td>
+      <td style="color:var(--green)">+707,22</td>
+      <td style="color:var(--red)">-0,00</td>
+      <td style="font-weight:600;color:var(--green)">66.808,43</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p5','MAR/2026')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p5','MAR/2026')">Excluir</button>
+      </td>
+    </tr><tr>
+      <td>ABR/2026</td>
+      <td>66.808,43</td>
+      <td style="color:var(--green)">+523,42</td>
+      <td style="color:var(--red)">-6.482,91</td>
+      <td style="font-weight:600;color:var(--green)">60.848,94</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p5','ABR/2026')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p5','ABR/2026')">Excluir</button>
+      </td>
+    </tr><tr>
+      <td>MAI/2026</td>
+      <td>60.848,94</td>
+      <td style="color:var(--green)">+48,21</td>
+      <td style="color:var(--red)">-5.654,28</td>
+      <td style="font-weight:600;color:var(--green)">55.146,45</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p5','MAI/2026')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p5','MAI/2026')">Excluir</button>
+      </td>
+    </tr></tbody>
+  </table></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="tab" id="tab-p6">
+      <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:4px">
+        <h2 style="font-size:17px;font-weight:600">FEI SC</h2>
+        <span class="badge b-proj">projeto</span>
+      </div>
+      <p style="font-size:12px;color:var(--text3);margin-bottom:18px">BB — Conta 22899-0</p>
+      <div class="two-col" style="margin-bottom:16px">
+        <div class="box">
+          <h3>Informações do projeto</h3>
+          <div class="form-grid">
+            <div class="fg"><label>Valor total captado (R$)</label>
+              <input type="number" id="p6-total" value="362297.52" placeholder="0,00" step="0.01"></div>
+            <div class="fg"><label>Vencimento</label>
+              <input type="text" id="p6-venc" value="31/12/2026" placeholder="DD/MM/AAAA"></div>
+          </div>
+          <button class="btn btn-primary" onclick="salvarInfoProj('p6')">Salvar informações</button>
+        </div>
+        <div class="box"><h3>Situação atual</h3><div id="p6-status"><div class="proj-status-grid">
+    <div class="card-m"><div class="lbl">Valor captado</div><div class="val neu" style="font-size:15px">R$ 362.297,52</div></div>
+    <div class="card-m"><div class="lbl">Saldo atual</div><div class="val pos" style="font-size:15px">R$ 286.860,41</div></div>
+    <div class="card-m"><div class="lbl">Vencimento</div><div class="val neu" style="font-size:13px">31/12/2026</div></div>
+  </div><p style="font-size:12px;color:var(--text3);margin-bottom:5px">Utilizado: <strong>21%</strong> de R$ 362.297,52</p>
+    <div class="barra-wrap"><div class="barra-fill" style="width:21%;background:#0a6640"></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+      <div class="card-m"><div class="lbl">Total rendimentos</div><div class="val pos">R$ 3.362,89</div></div>
+      <div class="card-m"><div class="lbl">Total despesas</div><div class="val neg">R$ 78.800,00</div></div>
+    </div></div></div>
+      </div>
+      <div class="two-col">
+        <div>
+          <p class="secao" id="p6-form-titulo">Lançar mês</p>
+          <div class="box">
+            <div class="form-grid">
+              <div class="fg" style="grid-column:1/-1"><label>Mês de referência</label>
+                <input type="text" id="p6-mes" placeholder="Ex: Jun/2026"></div>
+              <div class="fg"><label>Saldo inicial (R$)</label>
+                <input type="number" id="p6-si" placeholder="0,00" step="0.01" oninput="autoCalcProj('p6')"></div>
+              <div class="fg"><label>Rendimentos (R$)</label>
+                <input type="number" id="p6-rend" placeholder="0,00" step="0.01" oninput="autoCalcProj('p6')"></div>
+              <div class="fg"><label>Despesas pagas (R$)</label>
+                <input type="number" id="p6-desp" placeholder="0,00" step="0.01" oninput="autoCalcProj('p6')"></div>
+              <div class="fg"><label>Saldo final (calculado)</label>
+                <input type="number" id="p6-sf" placeholder="automático" step="0.01" style="background:var(--surface2)" readonly=""></div>
+            </div>
+            <div class="flex-gap">
+              <button class="btn btn-green" id="p6-btn-lancar" onclick="lancarMesProj('p6')">✓ Lançar mês</button>
+              <button class="btn" onclick="limparFormProj('p6')">Cancelar</button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <p class="secao">Histórico de lançamentos</p>
+          <div class="box" id="p6-hist"><div style="overflow-x:auto"><table class="hist-tbl">
+    <thead><tr>
+      <th style="text-align:left">Mês</th>
+      <th>Saldo inicial</th><th>Rendimentos</th><th>Despesas</th><th>Saldo final</th>
+      <th style="text-align:center">Ações</th>
+    </tr></thead>
+    <tbody><tr>
+      <td>ABR/2026</td>
+      <td>362.297,52</td>
+      <td style="color:var(--green)">+1.746,30</td>
+      <td style="color:var(--red)">-0,00</td>
+      <td style="font-weight:600;color:var(--green)">364.043,82</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p6','ABR/2026')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p6','ABR/2026')">Excluir</button>
+      </td>
+    </tr><tr>
+      <td>MAI/2026</td>
+      <td>364.043,82</td>
+      <td style="color:var(--green)">+1.616,59</td>
+      <td style="color:var(--red)">-78.800,00</td>
+      <td style="font-weight:600;color:var(--green)">286.860,41</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('p6','MAI/2026')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('p6','MAI/2026')">Excluir</button>
+      </td>
+    </tr></tbody>
+  </table></div></div>
+        </div>
+      </div>
+    </div></div>
+
+</div><!-- /content -->
+
+<script>
+// ══════════════════════════════════════════════════════════════════
+// ESTADO GLOBAL — tudo aqui é salvo no localStorage
+// ══════════════════════════════════════════════════════════════════
+const STORAGE_KEY = 'asilo_sv_painel_v1'
+
+const DADOS_EMBUTIDOS = {"meses":{"Mai/2026":{"idosos":70,"receitas":{"Contribuição idosos":90403.09,"Doações PF":26385.7,"Doações PJ":21685.49,"Convênios públicos":89853.58,"Eventos / campanhas":86487.69,"Outras receitas":0},"despesas":{"Funcionários":163623.83,"Encargos sociais":29982.25,"Alimentação":27922.49,"Saúde / medicamentos":3762.32,"Higiene / limpeza":8197.94,"Energia":4024,"Água e esgoto":3926.99,"Gás":3258.02,"Manutenção":7288.43,"Serviços de terceiros":23410.25,"Diversas":5956.39},"projDesp":{"Funcionários":14850,"Higiene / limpeza":5654.28,"Serviços de terceiros":7815.5,"Saúde / medicamentos":1948.3}},"Jan/2026":{"idosos":70,"receitas":{"Contribuição idosos":96264.94,"Doações PF":18551.07,"Doações PJ":5468,"Convênios públicos":89853.58,"Eventos / campanhas":0,"Outras receitas":0},"despesas":{"Funcionários":158795.49,"Encargos sociais":45566.81,"Alimentação":27590.21,"Saúde / medicamentos":3170.48,"Higiene / limpeza":2782.67,"Energia":8016.54,"Água e esgoto":3698.03,"Gás":2006.69,"Manutenção":6986.93,"Serviços de terceiros":26885,"Diversas":6587.05},"projDesp":{"Funcionários":36132,"Saúde / medicamentos":2096.48,"Higiene / limpeza":1029.5,"Serviços de terceiros":16485}},"Fev/2026":{"idosos":70,"receitas":{"Contribuição idosos":90046.91,"Doações PF":19640,"Doações PJ":11016.98,"Convênios públicos":89853.58,"Eventos / campanhas":201.09,"Outras receitas":0},"despesas":{"Funcionários":162456.06,"Encargos sociais":32026.68,"Alimentação":19629.66,"Saúde / medicamentos":2716.53,"Higiene / limpeza":14252.52,"Energia":7657.34,"Água e esgoto":3871.59,"Gás":1768.79,"Manutenção":2761.43,"Bens e Equipamentos":132000,"Serviços de terceiros":13515.5,"Diversas":3931.36},"projDesp":{"Funcionários":21785,"Saúde / medicamentos":305.53,"Bens e Equipamentos":132000,"Serviços de terceiros":2815.5}},"Mar/2026":{"idosos":70,"receitas":{"Contribuição idosos":91968.8,"Doações PF":26222.42,"Doações PJ":11813.01,"Convênios públicos":89853.58,"Eventos / campanhas":1207.39,"Outras receitas":0},"despesas":{"Funcionários":156723.16,"Encargos sociais":30300.97,"Alimentação":19165.41,"Saúde / medicamentos":3102.29,"Higiene / limpeza":5266.98,"Energia":7363.99,"Água e esgoto":4001.67,"Gás":1576.98,"Manutenção":12522.39,"Serviços de terceiros":17286.5,"Diversas":5009.25},"projDesp":{"Funcionários":15761,"Saúde / medicamentos":2959.89,"Serviços de terceiros":2815.5}},"Abr/2026":{"idosos":70,"receitas":{"Contribuição idosos":89198.8,"Doações PF":30389.1,"Doações PJ":12341,"Convênios públicos":89853.58,"Eventos / campanhas":7839.21,"Outras receitas":0},"despesas":{"Funcionários":156954.42,"Encargos sociais":29697.15,"Alimentação":15996.15,"Saúde / medicamentos":2366.79,"Higiene / limpeza":9347.95,"Energia":7924.24,"Água e esgoto":3459.67,"Gás":1684.17,"Manutenção":2531.29,"Serviços de terceiros":14315.5,"Diversas":4638.39},"projDesp":{"Funcionários":16738,"Saúde / medicamentos":1506.79,"Higiene / limpeza":6498.9,"Serviços de terceiros":2815.5}}},"saldosManuais":{"BB 2604-2 — Principal":{"Jan/2026":0,"Mar/2026":34489.36,"Fev/2026":28334.3,"Abr/2026":44064.44,"Mai/2026":114078.3},"BB 261879-6 — 3.5 Mi":{"Jan/2026":0,"Mar/2026":23919.82,"Fev/2026":23750,"Abr/2026":20758.22,"Mai/2026":23944.65},"BB 261874-5 — Conv. Prefeitura":{"Jan/2026":0,"Mar/2026":65398.31,"Fev/2026":66103.58,"Abr/2026":66303.63,"Mai/2026":62602.44},"Bradesco 30% Idosos":{"Jan/2026":0,"Mar/2026":53.73,"Fev/2026":95.53,"Abr/2026":5.19,"Mai/2026":5.04},"Bradesco 70%":{"Jan/2026":0,"Mar/2026":58.44,"Fev/2026":88.87,"Abr/2026":33.06,"Mai/2026":26.61},"Caixa — Livre":{"Mar/2026":6735.8,"Fev/2026":6691.76,"Abr/2026":6780.58,"Mai/2026":6828.49},"Caixa Econômica — Livre":{"Jan/2026":0,"Fev/2026":6691.76,"Mar/2026":6735.8,"Abr/2026":6780.58,"Mai/2026":6828.49},"Caixa (dinheiro físico)":{"Jan/2026":9486.23,"Fev/2026":22355.58,"Mar/2026":8584.09,"Abr/2026":17938.44,"Mai/2026":11304.1}},"projData":{"p2":{"totalCaptado":1210000,"vencimento":"19/11/2026","historico":[{"mes":"MAI/2025","saldoInicial":1210000,"rendimentos":4559.06,"despesas":0,"saldoFinal":1214559.06},{"mes":"JUN/2025","saldoInicial":1214559.06,"rendimentos":11426.2,"despesas":100000,"saldoFinal":1125985.26},{"mes":"JUL/2025","saldoInicial":1125985.26,"rendimentos":5667.2,"despesas":687474,"saldoFinal":444178.46},{"mes":"AGO/2025","saldoInicial":444178.46,"rendimentos":1671.46,"despesas":368526,"saldoFinal":77323.92},{"mes":"SET/2025","saldoInicial":77323.92,"rendimentos":844.05,"despesas":3000,"saldoFinal":75167.97},{"mes":"OUT/2025","saldoInicial":75167.97,"rendimentos":845.91,"despesas":3000,"saldoFinal":73013.88},{"mes":"NOV/2025","saldoInicial":73013.88,"rendimentos":-253.91,"despesas":3000,"saldoFinal":69759.97},{"mes":"DEZ/2025","saldoInicial":69759.97,"rendimentos":775.54,"despesas":3000,"saldoFinal":67535.51},{"mes":"JAN/2026","saldoInicial":67535.51,"rendimentos":716.51,"despesas":3000,"saldoFinal":65252.02},{"mes":"FEV/2026","saldoInicial":65252.02,"rendimentos":582.45,"despesas":3000,"saldoFinal":62834.47},{"mes":"MAR/2025","saldoInicial":62834.47,"rendimentos":685.33,"despesas":3000,"saldoFinal":60519.8},{"mes":"ABR/2026","saldoInicial":60519.8,"rendimentos":569.83,"despesas":3000,"saldoFinal":58089.63},{"mes":"MAI/2026","saldoInicial":58089.63,"rendimentos":-133.06,"despesas":3000,"saldoFinal":54956.57}]},"p4":{"totalCaptado":350305,"vencimento":"25/04/2027","historico":[{"mes":"MAI/2025","saldoInicial":113115.71,"rendimentos":-339.77,"despesas":14678.82,"saldoFinal":98097.12},{"mes":"JUN/2025","saldoInicial":300002.59,"rendimentos":2926.5,"despesas":16053,"saldoFinal":286876.09},{"mes":"JUL/2025","saldoInicial":286876.09,"rendimentos":3145.34,"despesas":21237.5,"saldoFinal":268783.93},{"mes":"AGO/2025","saldoInicial":268783.93,"rendimentos":2697.88,"despesas":15093.5,"saldoFinal":256388.31},{"mes":"SET/2025","saldoInicial":256388.31,"rendimentos":2003.16,"despesas":53215.27,"saldoFinal":205176.2},{"mes":"OUT/2025","saldoInicial":205176.2,"rendimentos":2094.3,"despesas":18480.07,"saldoFinal":188790.43},{"mes":"NOV/2025","saldoInicial":226671.2,"rendimentos":-360.03,"despesas":21520.33,"saldoFinal":204790.84},{"mes":"DEZ/2025","saldoInicial":204790.84,"rendimentos":2117.38,"despesas":31063.5,"saldoFinal":175844.72},{"mes":"JAN/2026","saldoInicial":175844.72,"rendimentos":1676.41,"despesas":22453.48,"saldoFinal":155067.65},{"mes":"FEV/2026","saldoInicial":155067.65,"rendimentos":1319.76,"despesas":11198.03,"saldoFinal":145189.38},{"mes":"MAR/2026","saldoInicial":145189.38,"rendimentos":1415.07,"despesas":18353.39,"saldoFinal":128251.06},{"mes":"ABR/2026","saldoInicial":128251.06,"rendimentos":1032.94,"despesas":16168.29,"saldoFinal":113115.71},{"mes":"MAI/2026","saldoInicial":113115.71,"rendimentos":-339.77,"despesas":14678.82,"saldoFinal":98097.12}]},"p5":{"totalCaptado":149515.87,"vencimento":"19/12/2026","historico":[{"mes":"DEZ/2025","saldoInicial":149515.87,"rendimentos":355.87,"despesas":0,"saldoFinal":149871.74},{"mes":"JAN/2026","saldoInicial":149871.74,"rendimentos":1397.76,"despesas":13560,"saldoFinal":137709.5},{"mes":"FEV/2026","saldoInicial":137709.5,"rendimentos":794.16,"despesas":72402.45,"saldoFinal":66101.21},{"mes":"MAR/2026","saldoInicial":66101.21,"rendimentos":707.22,"despesas":0,"saldoFinal":66808.43},{"mes":"ABR/2026","saldoInicial":66808.43,"rendimentos":523.42,"despesas":6482.91,"saldoFinal":60848.94},{"mes":"MAI/2026","saldoInicial":60848.94,"rendimentos":-48.21,"despesas":5654.28,"saldoFinal":55146.45}]},"p6":{"totalCaptado":362297.52,"vencimento":"31/12/2026","historico":[{"mes":"ABR/2026","saldoInicial":362297.52,"rendimentos":1746.3,"despesas":0,"saldoFinal":364043.82},{"mes":"MAI/2026","saldoInicial":364043.82,"rendimentos":1616.59,"despesas":78800,"saldoFinal":286860.41}]}},"projetos":[{"id":"p2","nome":"Obra parte 2","conta":"22202-x","banco":"BB"},{"id":"p4","nome":"Farmácia","conta":"21205-9","banco":"BB"},{"id":"p5","nome":"Lavanderia","conta":"22199-6","banco":"BB"},{"id":"p6","nome":"FEI SC","conta":"22899-0","banco":"BB"}]};
+
+const CAT_RECEITAS = [
+  'Contribuição idosos','Doações PF','Doações PJ',
+  'Convênios públicos','Eventos / campanhas','Outras receitas'
+]
+const CAT_DESPESAS = [
+  'Funcionários','Encargos sociais','Alimentação',
+  'Saúde / medicamentos','Higiene / limpeza','Energia',
+  'Água e esgoto','Gás','Manutenção','Bens e Equipamentos','Serviços de terceiros','Diversas'
+]
+
+// Dados padrão — sincronizados com backup 2026-06-08
+function dadosPadrao(){
+  return {
+    meses: {
+      'Jan/2026':{idosos:70,receitas:{'Contribuição idosos':96264.94,'Doações PF':18551.07,'Doações PJ':5468,'Convênios públicos':89853.58,'Eventos / campanhas':0,'Outras receitas':0},despesas:{'Funcionários':158795.49,'Encargos sociais':45566.81,'Alimentação':27590.21,'Saúde / medicamentos':3170.48,'Higiene / limpeza':2782.67,'Energia':8016.54,'Água e esgoto':3698.03,'Gás':2006.69,'Manutenção':6986.93,'Bens e Equipamentos':0,'Serviços de terceiros':26885,'Diversas':6587.05},projDesp:{'Funcionários':36132,'Saúde / medicamentos':2096.48,'Higiene / limpeza':1029.5,'Serviços de terceiros':16485}},
+      'Fev/2026':{idosos:70,receitas:{'Contribuição idosos':90046.91,'Doações PF':19640,'Doações PJ':11016.98,'Convênios públicos':89853.58,'Eventos / campanhas':201.09,'Outras receitas':0},despesas:{'Funcionários':162456.06,'Encargos sociais':32026.68,'Alimentação':19629.66,'Saúde / medicamentos':2716.53,'Higiene / limpeza':14252.52,'Energia':7657.34,'Água e esgoto':3871.59,'Gás':1768.79,'Manutenção':2761.43,'Bens e Equipamentos':0,'Serviços de terceiros':13515.5,'Diversas':3931.36},projDesp:{'Funcionários':21785,'Saúde / medicamentos':305.53,'Serviços de terceiros':2815.5}},
+      'Mar/2026':{idosos:70,receitas:{'Contribuição idosos':91968.80,'Doações PF':26222.42,'Doações PJ':11813.01,'Convênios públicos':89853.58,'Eventos / campanhas':1207.39,'Outras receitas':0},despesas:{'Funcionários':156723.16,'Encargos sociais':30300.97,'Alimentação':19165.41,'Saúde / medicamentos':3102.29,'Higiene / limpeza':5266.98,'Energia':7363.99,'Água e esgoto':4001.67,'Gás':1576.98,'Manutenção':12522.39,'Bens e Equipamentos':0,'Serviços de terceiros':17286.5,'Diversas':5009.25},projDesp:{'Funcionários':15761,'Saúde / medicamentos':2959.89,'Serviços de terceiros':2815.5}},
+      'Abr/2026':{idosos:70,receitas:{'Contribuição idosos':89198.80,'Doações PF':30389.10,'Doações PJ':12341,'Convênios públicos':89853.58,'Eventos / campanhas':7839.21,'Outras receitas':0},despesas:{'Funcionários':156954.42,'Encargos sociais':29697.15,'Alimentação':15996.15,'Saúde / medicamentos':2366.79,'Higiene / limpeza':9347.95,'Energia':7924.24,'Água e esgoto':3459.67,'Gás':1684.17,'Manutenção':2531.29,'Bens e Equipamentos':0,'Serviços de terceiros':14315.5,'Diversas':4638.39},projDesp:{'Funcionários':16738,'Saúde / medicamentos':1506.79,'Higiene / limpeza':6498.9,'Serviços de terceiros':2815.5}},
+      'Mai/2026':{idosos:70,receitas:{'Contribuição idosos':90403.09,'Doações PF':26385.70,'Doações PJ':21685.49,'Convênios públicos':89853.58,'Eventos / campanhas':86487.69,'Outras receitas':0},despesas:{'Funcionários':163623.83,'Encargos sociais':29982.25,'Alimentação':27922.49,'Saúde / medicamentos':3762.32,'Higiene / limpeza':8197.94,'Energia':4024,'Água e esgoto':3926.99,'Gás':3258.02,'Manutenção':7288.43,'Bens e Equipamentos':0,'Serviços de terceiros':23410.25,'Diversas':5956.39},projDesp:{'Funcionários':14850,'Higiene / limpeza':5654.28,'Serviços de terceiros':7815.5,'Saúde / medicamentos':1948.30}},
+    },
+    saldosManuais:{
+      'BB 2604-2 — Principal':     {'Jan/2026':0,'Fev/2026':28334.30,'Mar/2026':34489.36,'Abr/2026':44064.44,'Mai/2026':114078.30},
+      'BB 261879-6 — 3.5 Mi':      {'Jan/2026':0,'Fev/2026':23750.00,'Mar/2026':23919.82,'Abr/2026':20758.22,'Mai/2026':23944.65},
+      'BB 261874-5 — Conv. Prefeitura': {'Jan/2026':0,'Fev/2026':66103.58,'Mar/2026':65398.31,'Abr/2026':66303.63,'Mai/2026':62602.44},
+      'Bradesco 30% Idosos':       {'Jan/2026':0,'Fev/2026':95.53,'Mar/2026':53.73,'Abr/2026':5.19,'Mai/2026':5.04},
+      'Bradesco 70%':              {'Jan/2026':0,'Fev/2026':88.87,'Mar/2026':58.44,'Abr/2026':33.06,'Mai/2026':26.61},
+      'Caixa Econômica — Livre':   {'Jan/2026':0,'Fev/2026':6691.76,'Mar/2026':6735.80,'Abr/2026':6780.58,'Mai/2026':6828.49},
+      'Caixa (dinheiro físico)':   {'Jan/2026':0,'Fev/2026':0,'Mar/2026':0,'Abr/2026':0,'Mai/2026':0},
+    },
+    projData:{
+      p0:{totalCaptado:0,vencimento:'',historico:[]},
+      p1:{totalCaptado:0,vencimento:'',historico:[]},
+      p2:{totalCaptado:1210000,vencimento:'19/11/2026',historico:[
+        {mes:'MAI/2025',saldoInicial:1210000,rendimentos:4559.06,despesas:0,saldoFinal:1214559.06},
+        {mes:'JUN/2025',saldoInicial:1214559.06,rendimentos:11426.2,despesas:100000,saldoFinal:1125985.26},
+        {mes:'JUL/2025',saldoInicial:1125985.26,rendimentos:5667.2,despesas:687474,saldoFinal:444178.46},
+        {mes:'AGO/2025',saldoInicial:444178.46,rendimentos:1671.46,despesas:368526,saldoFinal:77323.92},
+        {mes:'SET/2025',saldoInicial:77323.92,rendimentos:844.05,despesas:3000,saldoFinal:75167.97},
+        {mes:'OUT/2025',saldoInicial:75167.97,rendimentos:845.91,despesas:3000,saldoFinal:73013.88},
+        {mes:'NOV/2025',saldoInicial:73013.88,rendimentos:-253.91,despesas:3000,saldoFinal:69759.97},
+        {mes:'DEZ/2025',saldoInicial:69759.97,rendimentos:775.54,despesas:3000,saldoFinal:67535.51},
+        {mes:'JAN/2026',saldoInicial:67535.51,rendimentos:716.51,despesas:3000,saldoFinal:65252.02},
+        {mes:'FEV/2026',saldoInicial:65252.02,rendimentos:582.45,despesas:3000,saldoFinal:62834.47},
+        {mes:'MAR/2025',saldoInicial:62834.47,rendimentos:685.33,despesas:3000,saldoFinal:60519.80},
+        {mes:'ABR/2026',saldoInicial:60519.80,rendimentos:569.83,despesas:3000,saldoFinal:58089.63},
+        {mes:'MAI/2026',saldoInicial:58089.63,rendimentos:-133.06,despesas:3000,saldoFinal:54956.57},
+      ]},
+      p3:{totalCaptado:0,vencimento:'',historico:[]},
+      p4:{totalCaptado:350305,vencimento:'25/04/2027',historico:[
+        {mes:'MAI/2025',saldoInicial:113115.71,rendimentos:-339.77,despesas:14678.82,saldoFinal:98097.12},
+        {mes:'JUN/2025',saldoInicial:300002.59,rendimentos:2926.5,despesas:16053,saldoFinal:286876.09},
+        {mes:'JUL/2025',saldoInicial:286876.09,rendimentos:3145.34,despesas:21237.5,saldoFinal:268783.93},
+        {mes:'AGO/2025',saldoInicial:268783.93,rendimentos:2697.88,despesas:15093.5,saldoFinal:256388.31},
+        {mes:'SET/2025',saldoInicial:256388.31,rendimentos:2003.16,despesas:53215.27,saldoFinal:205176.20},
+        {mes:'OUT/2025',saldoInicial:205176.20,rendimentos:2094.3,despesas:18480.07,saldoFinal:188790.43},
+        {mes:'NOV/2025',saldoInicial:226671.20,rendimentos:-360.03,despesas:21520.33,saldoFinal:204790.84},
+        {mes:'DEZ/2025',saldoInicial:204790.84,rendimentos:2117.38,despesas:31063.5,saldoFinal:175844.72},
+        {mes:'JAN/2026',saldoInicial:175844.72,rendimentos:1676.41,despesas:22453.48,saldoFinal:155067.65},
+        {mes:'FEV/2026',saldoInicial:155067.65,rendimentos:1319.76,despesas:11198.03,saldoFinal:145189.38},
+        {mes:'MAR/2026',saldoInicial:145189.38,rendimentos:1415.07,despesas:18353.39,saldoFinal:128251.06},
+        {mes:'ABR/2026',saldoInicial:128251.06,rendimentos:1032.94,despesas:16168.29,saldoFinal:113115.71},
+        {mes:'MAI/2026',saldoInicial:113115.71,rendimentos:-339.77,despesas:14678.82,saldoFinal:98097.12},
+      ]},
+      p5:{totalCaptado:149515.87,vencimento:'19/12/2026',historico:[
+        {mes:'DEZ/2025',saldoInicial:149515.87,rendimentos:355.87,despesas:0,saldoFinal:149871.74},
+        {mes:'JAN/2026',saldoInicial:149871.74,rendimentos:1397.76,despesas:13560,saldoFinal:137709.50},
+        {mes:'FEV/2026',saldoInicial:137709.50,rendimentos:794.16,despesas:72402.45,saldoFinal:66101.21},
+        {mes:'MAR/2026',saldoInicial:66101.21,rendimentos:707.22,despesas:0,saldoFinal:66808.43},
+        {mes:'ABR/2026',saldoInicial:66808.43,rendimentos:523.42,despesas:6482.91,saldoFinal:60848.94},
+        {mes:'MAI/2026',saldoInicial:60848.94,rendimentos:-48.21,despesas:5654.28,saldoFinal:55146.45},
+      ]},
+      p6:{totalCaptado:362297.52,vencimento:'31/12/2026',historico:[
+        {mes:'ABR/2026',saldoInicial:362297.52,rendimentos:1746.30,despesas:0,saldoFinal:364043.82},
+        {mes:'MAI/2026',saldoInicial:364043.82,rendimentos:1616.59,despesas:78800,saldoFinal:286860.41},
+      ]},
+    }
+  }
+}
+
+// ── PERSISTÊNCIA ──────────────────────────────────────────────────
+// ── MODO LEITURA (somente visualização) ──────────────────────────
+const READONLY = new URLSearchParams(window.location.search).has('readonly')
+
+let STATE = carregarEstado()
+
+function carregarEstado(){
+  // Se modo leitura e há dados no hash, usa esses dados
+  try{
+    const hash = window.location.hash
+    if(hash && hash.includes('dados=')){
+      const encoded = hash.split('dados=')[1]
+      if(encoded){
+        const s = JSON.parse(decodeURIComponent(escape(atob(encoded))))
+        if(s && s.meses) return s
+      }
+    }
+  }catch(e){}
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if(raw){
+      const s = JSON.parse(raw)
+      // Garante que contas novas sejam sempre adicionadas ao state salvo
+      const padrao = dadosPadrao()
+      Object.keys(padrao.saldosManuais).forEach(k=>{
+        if(!s.saldosManuais[k]) s.saldosManuais[k] = padrao.saldosManuais[k]
+      })
+      return s
+    }
+  }catch(e){}
+  return dadosPadrao()
+}
+
+function salvarEstado(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE))
+    const ind = document.getElementById('save-indicator')
+    ind.style.display = 'inline'
+    clearTimeout(ind._t)
+    ind._t = setTimeout(()=>ind.style.display='none', 2500)
+  }catch(e){ alert('Erro ao salvar: '+e.message) }
+}
+
+function copiarLinkLeitura(){
+  // Embute os dados atuais no hash da URL para compartilhamento
+  try{
+    const dados = btoa(unescape(encodeURIComponent(JSON.stringify(STATE))))
+    const url = window.location.origin + window.location.pathname + '?readonly#dados=' + dados
+    navigator.clipboard.writeText(url).then(()=>{
+      alert('✅ Link copiado!\n\nCole e envie para quem quiser visualizar. Eles verão os dados atuais sem poder editar.\n\n⚠️ Atenção: o link pode ser longo. Para compartilhar dados menores, prefira exportar o backup JSON e enviar o arquivo junto com o painel HTML.')
+    }).catch(()=>{
+      // Fallback se clipboard não disponível
+      const txt = document.createElement('textarea')
+      txt.value = url
+      document.body.appendChild(txt)
+      txt.select()
+      document.execCommand('copy')
+      document.body.removeChild(txt)
+      alert('✅ Link copiado! Cole e envie para visualização somente leitura.')
+    })
+  }catch(e){ alert('Erro ao gerar link: '+e.message) }
+}
+
+function exportarJSON(){
+  const blob = new Blob([JSON.stringify(STATE,null,2)],{type:'application/json'})
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = 'painel_asilo_sv_backup_'+new Date().toISOString().slice(0,10)+'.json'
+  a.click()
+}
+
+function exportarPublico(){
+  // Gera index.html com os dados atuais embutidos e modo leitura forçado
+  try{
+    const dadosJson = JSON.stringify(STATE, null, 0)
+      .replace(/\\/g,'\\\\')
+      .replace(/`/g,'\\`')
+      .replace(/\$/g,'\\$')
+
+    // Lê o HTML atual da página (document.documentElement.outerHTML não funciona bem,
+    // então recriamos via fetch do próprio arquivo — fallback: clona o html inline)
+    const htmlAtual = document.documentElement.outerHTML
+
+    // Injeta os dados embutidos e força readonly
+    let htmlPub = htmlAtual
+
+    // Substitui/injeta DADOS_EMBUTIDOS logo após STORAGE_KEY
+    const markerRE = /const DADOS_EMBUTIDOS = [^;]+;\n/
+    const novosDados = `const DADOS_EMBUTIDOS = ${JSON.stringify(STATE)};\n`
+    if(markerRE.test(htmlPub)){
+      htmlPub = htmlPub.replace(markerRE, novosDados)
+    } else {
+      htmlPub = htmlPub.replace(
+        "const STORAGE_KEY = 'asilo_sv_painel_v1'",
+        "const STORAGE_KEY = 'asilo_sv_painel_v1'\n\nconst DADOS_EMBUTIDOS = "+JSON.stringify(STATE)+";"
+      )
+    }
+
+    // Garante que READONLY detecta DADOS_EMBUTIDOS
+    if(!htmlPub.includes('typeof DADOS_EMBUTIDOS')){
+      htmlPub = htmlPub.replace(
+        "const READONLY = new URLSearchParams(window.location.search).has('readonly')",
+        "const READONLY = new URLSearchParams(window.location.search).has('readonly') || (typeof DADOS_EMBUTIDOS !== 'undefined' && DADOS_EMBUTIDOS && DADOS_EMBUTIDOS.meses)"
+      )
+    }
+
+    const blob = new Blob([htmlPub], {type:'text/html;charset=utf-8'})
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = 'index.html'
+    a.click()
+
+    setTimeout(()=>alert('✅ index.html gerado e baixado!\n\nAgora é só subir esse arquivo no GitHub Pages.\n\nO arquivo já está em modo somente leitura com todos os dados atuais embutidos.'), 300)
+  }catch(e){ alert('Erro ao gerar versão pública: '+e.message) }
+}
+
+function importarJSON(e){
+  const file = e.target.files[0]; if(!file) return
+  const r = new FileReader()
+  r.onload = ev => {
+    try{
+      const data = JSON.parse(ev.target.result)
+      if(!data.meses) throw new Error('Arquivo inválido')
+      STATE = data
+      salvarEstado()
+      location.reload()
+    }catch(err){ alert('Erro ao importar: '+err.message) }
+  }
+  r.readAsText(file)
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────
+const N = v => Math.abs(v||0)
+function fmt(v){return 'R$ '+N(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function fmtN(v){return N(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function pct(a,b){return b===0?0:Math.round(a/b*100)}
+
+function getMeses(){ return Object.keys(STATE.meses).sort((a,b)=>mesIdx(a)-mesIdx(b)) }
+function mesIdx(m){
+  const ord=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ']
+  if(!m) return -1
+  const parts = String(m).toUpperCase().replace(/\s/g,'').split('/')
+  const nm  = parts[0]?.substring(0,3)
+  const ano = parseInt(parts[1])||0
+  const mi  = ord.indexOf(nm)
+  if(mi===-1||!ano) return -1
+  return ano*12+mi
+}
+
+function calcMes(mesKey){
+  const d = STATE.meses[mesKey]
+  if(!d) return null
+  const idosos = d.idosos||70
+  const recTotal = Object.values(d.receitas||{}).reduce((s,v)=>s+(v||0),0)
+  const despTotal = Object.values(d.despesas||{}).reduce((s,v)=>s+(v||0),0)
+  const projTotal = Object.values(d.projDesp||{}).reduce((s,v)=>s+(v||0),0)
+  const despOp = despTotal - projTotal
+  const resOp = recTotal - despOp
+  return {recTotal,despTotal,despOp,projTotal,resOp,idosos,
+    custoIdoso:despOp/idosos, custoIdosoAnt:despTotal/idosos, recIdoso:(d.receitas?.['Contribuição idosos']||0)/idosos}
+}
+
+function getSaldoProjeto(pid, mesRef){
+  const hist = ordenarHistorico(STATE.projData[pid]?.historico||[])
+  if(!hist.length) return null // null = conta não existia ainda
+  // Busca saldo do mês exato ou último anterior ao mês de referência
+  if(!mesRef) return hist[hist.length-1].saldoFinal
+  const meses = getMeses()
+  const refIdx = mesIdx(mesRef)
+  // Encontra o lançamento mais recente até o mês referenciado
+  const candidatos = hist.filter(h=>mesIdx(h.mes)<=refIdx)
+  if(!candidatos.length) return null // projeto ainda não existia
+  return candidatos[candidatos.length-1].saldoFinal
+}
+
+function getSaldoManual(conta, mesRef){
+  const hist = STATE.saldosManuais[conta]
+  if(!hist || typeof hist==='number') return typeof hist==='number'?hist:0
+  if(!mesRef) {
+    // Retorna o mais recente
+    const keys = Object.keys(hist).sort((a,b)=>mesIdx(a)-mesIdx(b))
+    return keys.length ? hist[keys[keys.length-1]] : 0
+  }
+  const refIdx = mesIdx(mesRef)
+  const keys = Object.keys(hist).sort((a,b)=>mesIdx(a)-mesIdx(b))
+  const candidatos = keys.filter(k=>mesIdx(k)<=refIdx)
+  if(!candidatos.length) return 0
+  return hist[candidatos[candidatos.length-1]]
+}
+
+function setSaldoManual(conta, mes, valor){
+  if(!STATE.saldosManuais[conta] || typeof STATE.saldosManuais[conta]==='number'){
+    STATE.saldosManuais[conta] = {}
+  }
+  STATE.saldosManuais[conta][mes] = valor
+}
+
+// ── NAVEGAÇÃO ─────────────────────────────────────────────────────
+let mesSel = getMeses()[getMeses().length-1] || ''
+let chEvol=null, chDespComp=null, chDespEvol=null
+
+function showTab(id){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('ativo'))
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('ativo'))
+  const tab = document.getElementById('tab-'+id)
+  if(tab) tab.classList.add('ativo')
+  document.querySelectorAll('.nav-btn').forEach(b=>{
+    const oc = b.getAttribute('onclick')||''
+    if(oc.includes("'"+id+"'")) b.classList.add('ativo')
+  })
+  if(id==='dash')           renderDash()
+  if(id==='desp')           renderDesp()
+  if(id==='lancar')         renderLancar()
+  if(id==='gerenciar-proj') renderListaProjetos()
+  if(id==='comparativo')    renderComparativo()
+  getProjetos().forEach(p=>{ if(id===p.id) renderProjStatus(p.id) })
+}
+
+function buildMesSel(containerId, onchange){
+  const meses = getMeses()
+  const el = document.getElementById(containerId)
+  if(!el) return
+  el.innerHTML = '<span class="mes-lbl">Mês:</span>' +
+    meses.map(m=>`<button class="mes-btn${m===mesSel?' ativo':''}" onclick="mesSel='${m}';document.querySelectorAll('.mes-btn').forEach(b=>b.classList.remove('ativo'));this.classList.add('ativo');${onchange}">${m}</button>`).join('')
+}
+
+// ══════════════ RESUMO TOTAL ══════════════
+function renderResumoTotal(m, c){
+  const el = document.getElementById('dash-resumo-total')
+  if(!el) return
+  const resBruto = c.recTotal - c.despTotal   // sem separar projetos
+  const resLiquido = c.resOp                   // operacional real
+
+  // Saldo total das contas — separado por tipo, histórico pelo mês selecionado
+  const CONTAS_LIVRE = ['BB 2604-2 — Principal','Bradesco 30% Idosos','Bradesco 70%','Caixa Econômica — Livre','Caixa (dinheiro físico)']
+  const CONTAS_CONV  = ['BB 261879-6 — 3.5 Mi','BB 261874-5 — Conv. Prefeitura']
+  const saldoLivre   = CONTAS_LIVRE.reduce((s,k)=>s+getSaldoManual(k,m),0)
+  const saldoConv    = CONTAS_CONV.reduce((s,k)=>s+getSaldoManual(k,m),0)
+  const saldoProjetos = getProjetos().reduce((s,p)=>{
+    const v=getSaldoProjeto(p.id,m); return s+(v!==null?v:0)
+  },0)
+  const saldoTotal = saldoLivre + saldoConv + saldoProjetos
+
+  el.innerHTML = `
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+
+    <!-- Receita total -->
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px">
+      <div style="font-size:10px;color:var(--text3);font-weight:600;letter-spacing:.05em;margin-bottom:8px">TOTAL RECEITAS DO MÊS</div>
+      <div style="font-size:22px;font-weight:600;color:var(--green)">${fmt(c.recTotal)}</div>
+      <div style="margin-top:8px;font-size:12px;color:var(--text2);display:flex;flex-direction:column;gap:3px">
+        <span style="display:flex;justify-content:space-between"><span>Convênios públicos</span><span>${fmt(Object.values(STATE.meses[m]?.receitas||{}).length ? (STATE.meses[m].receitas['Convênios públicos']||0) : 0)}</span></span>
+        <span style="display:flex;justify-content:space-between"><span>Contribuições e doações</span><span>${fmt(c.recTotal - (STATE.meses[m]?.receitas?.['Convênios públicos']||0))}</span></span>
+      </div>
+    </div>
+
+    <!-- Despesa total -->
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px">
+      <div style="font-size:10px;color:var(--text3);font-weight:600;letter-spacing:.05em;margin-bottom:8px">TOTAL DESPESAS DO MÊS</div>
+      <div style="font-size:22px;font-weight:600;color:var(--red)">${fmt(c.despTotal)}</div>
+      <div style="margin-top:8px;font-size:12px;color:var(--text2);display:flex;flex-direction:column;gap:3px">
+        <span style="display:flex;justify-content:space-between"><span>Pagas com receita própria</span><span>${fmt(c.despOp)}</span></span>
+        <span style="display:flex;justify-content:space-between"><span style="color:var(--green)">Pagas com projetos</span><span style="color:var(--green)">${fmt(c.projTotal)}</span></span>
+      </div>
+    </div>
+
+    <!-- Resultado bruto -->
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px">
+      <div style="font-size:10px;color:var(--text3);font-weight:600;letter-spacing:.05em;margin-bottom:8px">RESULTADO DO MÊS</div>
+      <div style="font-size:16px;font-weight:600;color:var(--text3);margin-bottom:4px">
+        <span style="font-size:11px;display:block;margin-bottom:2px">Bruto (c/ projetos nas despesas)</span>
+        <span class="${resBruto>=0?'pos':'neg'}">${resBruto<0?'-':''}${fmt(resBruto)}</span>
+      </div>
+      <div style="border-top:1px solid var(--border);padding-top:6px;margin-top:6px">
+        <span style="font-size:11px;display:block;margin-bottom:2px;color:var(--text3)">Real operacional (projetos separados)</span>
+        <span style="font-size:18px;font-weight:600" class="${resLiquido>=0?'pos':'neg'}">${resLiquido<0?'-':''}${fmt(resLiquido)}</span>
+      </div>
+    </div>
+
+    <!-- Saldo total das contas -->
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px">
+      <div style="font-size:10px;color:var(--text3);font-weight:600;letter-spacing:.05em;margin-bottom:8px">SALDO TOTAL EM CONTAS</div>
+      <div style="font-size:22px;font-weight:600;color:var(--text)">${fmt(saldoTotal)}</div>
+      <div style="margin-top:8px;font-size:12px;color:var(--text2);display:flex;flex-direction:column;gap:3px">
+        <span style="display:flex;justify-content:space-between"><span>Livre movimentação</span><span style="font-weight:600">${fmt(saldoLivre)}</span></span>
+        <span style="display:flex;justify-content:space-between"><span style="color:var(--blue)">Convênios (uso restrito)</span><span style="color:var(--blue)">${fmt(saldoConv)}</span></span>
+        <span style="display:flex;justify-content:space-between"><span style="color:var(--green)">Em projetos (aplicado)</span><span style="color:var(--green)">${fmt(saldoProjetos)}</span></span>
+      </div>
+    </div>
+
+  </div>`
+}
+
+// ══════════════ DASHBOARD ══════════════
+function renderDash(){
+  buildMesSel('dash-mes-sel','renderDash()')
+  const m = mesSel, c = calcMes(m)
+  document.getElementById('dash-mes-label').textContent = m||'–'
+  if(!c){ document.getElementById('dash-alerta').innerHTML='<div class="alerta al-at">⚠️ Nenhum mês lançado ainda. Vá até <strong>Lançar DRE</strong> para começar.</div>'; return }
+
+  // Alerta
+  const alEl = document.getElementById('dash-alerta')
+  if(c.resOp>=0)
+    alEl.innerHTML=`<div class="alerta al-pos">✅ <strong>Operação positiva em ${m}.</strong> Resultado operacional real: ${fmt(c.resOp)}. Despesas pagas com projetos: ${fmt(c.projTotal)} (fora do DRE).</div>`
+  else
+    alEl.innerHTML=`<div class="alerta al-neg">⚠️ <strong>Resultado operacional negativo em ${m}:</strong> -${fmt(Math.abs(c.resOp))}. Despesas de projetos: ${fmt(c.projTotal)} separadas.</div>`
+
+  // Resumo total
+  renderResumoTotal(m, c)
+
+  // Cards
+  document.getElementById('dash-cards').innerHTML=[
+    {lbl:'Receita operacional',      val:c.recTotal,   cls:'neu', sub:'entradas do mês'},
+    {lbl:'Despesas operacionais',    val:c.despOp,     cls:'neg', sub:'sem despesas de projetos'},
+    {lbl:'Resultado operacional real',val:c.resOp,     cls:c.resOp>=0?'pos':'neg', sub:'operação própria'},
+    {lbl:'Pago com projetos',        val:c.projTotal,  cls:'pos', sub:'fora do DRE operacional'},
+    {lbl:'Custo real por idoso',     val:c.custoIdoso, cls:'neu', sub:`era ${fmt(c.custoIdosoAnt)} c/ projetos`},
+    {lbl:'Receita por idoso',        val:c.recIdoso,   cls:'neu', sub:'contribuição mensal / idoso'},
+  ].map(x=>`<div class="card-m"><div class="lbl">${x.lbl}</div><div class="val ${x.cls}">${x.val<0?'-':''}${fmt(x.val)}</div><div class="sub">${x.sub}</div></div>`).join('')
+
+  // DRE
+  const d = STATE.meses[m]
+  let dre = '<div class="dre-secao">Receitas operacionais</div>'
+  CAT_RECEITAS.forEach(k=>{
+    const v = d.receitas[k]||0; if(!v) return
+    const badge = k==='Convênios públicos'?'<span class="badge b-conv">convênio</span>':''
+    dre += `<div class="dre-linha"><span>${k}${badge}</span><span class="dre-val">${fmt(v)}</span></div>`
+  })
+  dre += `<div class="dre-linha total sep"><span>Total receitas</span><span class="dre-val">${fmt(c.recTotal)}</span></div>`
+  dre += '<div class="dre-secao">Despesas operacionais <small style="font-weight:400;text-transform:none">(projetos excluídos)</small></div>'
+  CAT_DESPESAS.forEach(k=>{
+    const op = (d.despesas[k]||0)-(d.projDesp[k]||0); if(op<=0) return
+    dre += `<div class="dre-linha"><span>${k}</span><span class="dre-val neg">-${fmt(op)}</span></div>`
+  })
+  dre += `<div class="dre-linha total sep"><span>Total despesas operacionais</span><span class="dre-val neg">-${fmt(c.despOp)}</span></div>`
+  dre += `<div class="dre-linha resultado sep ${c.resOp>=0?'pos':'neg'}"><span>Resultado operacional real</span><span class="dre-val">${c.resOp<0?'-':''}${fmt(c.resOp)}</span></div>`
+  document.getElementById('dash-dre').innerHTML = dre
+
+  // Proj resumo
+  let pBox = ''
+  if(c.projTotal>0){
+    Object.entries(d.projDesp||{}).forEach(([k,v])=>{
+      if(!v) return
+      pBox += `<div class="dre-linha"><span>${k}<span class="badge b-proj">projeto</span></span><span class="dre-val pos">${fmt(v)}</span></div>`
+    })
+    pBox += `<div class="dre-linha total sep"><span>Total pago com projetos</span><span class="dre-val pos">${fmt(c.projTotal)}</span></div>`
+  } else {
+    pBox = `<p style="font-size:13px;color:var(--text3)">Nenhuma despesa de projeto lançada para este mês.</p>`
+  }
+  document.getElementById('dash-proj-resumo').innerHTML = pBox
+
+  // Gráfico evolução
+  const meses = getMeses()
+  const ctx = document.getElementById('chartEvol')
+  if(chEvol) chEvol.destroy()
+  const resOpReal = meses.map(mk=>{ const c=calcMes(mk); return c?c.resOp:0 })
+  const resFinal  = meses.map(mk=>{ const c=calcMes(mk); return c?c.recTotal - (Object.values(STATE.meses[mk].despesas||{}).reduce((s,v)=>s+(v||0),0)):0 })
+  chEvol = new Chart(ctx,{type:'bar',data:{labels:meses,datasets:[
+    {label:'Resultado op. real',data:resOpReal,backgroundColor:resOpReal.map(v=>v>=0?'#0a6640':'#c0392b'),borderWidth:0},
+    {label:'Resultado final',data:resFinal,type:'line',borderColor:'#1a4fa0',backgroundColor:'transparent',pointBackgroundColor:'#1a4fa0',pointRadius:4,tension:.3,borderWidth:2},
+  ]},options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:d=>d.dataset.label+': '+(d.raw<0?'-':'')+fmt(d.raw)}}},
+    scales:{y:{grid:{color:'rgba(0,0,0,0.06)'},ticks:{font:{size:10},callback:v=>(v<0?'-':'')+'R$'+Math.abs(v/1000).toFixed(0)+'k'}},x:{grid:{display:false},ticks:{font:{size:10}}}}}
+  })
+
+  // Contas
+  // Contas livres — saldo do mês selecionado
+  const livres=[
+    {nome:'BB 2604-2 — Principal',     saldo:getSaldoManual('BB 2604-2 — Principal',m),     banco:'Brasil'},
+    {nome:'Bradesco 30% Idosos',        saldo:getSaldoManual('Bradesco 30% Idosos',m),        banco:'Bradesco'},
+    {nome:'Bradesco 70%',               saldo:getSaldoManual('Bradesco 70%',m),               banco:'Bradesco'},
+    {nome:'Caixa Econômica — Livre',    saldo:getSaldoManual('Caixa Econômica — Livre',m),    banco:'Caixa Econ.'},
+    {nome:'Caixa (dinheiro físico)',     saldo:getSaldoManual('Caixa (dinheiro físico)',m),    banco:'💵 Espécie'},
+  ]
+  document.getElementById('dash-contas-livre').innerHTML=livres.map(c=>`
+    <div class="conta-card"><div class="conta-banco">${c.banco}</div>
+    <div class="conta-nome">${c.nome}</div>
+    <div class="conta-saldo ${c.saldo>0?'pos':'neu'}">${fmt(c.saldo)}</div></div>`).join('')
+
+  // Contas de projetos — só mostra se existia no mês selecionado
+  const projCards = getProjetos().map(p=>{
+    const s=getSaldoProjeto(p.id,m)
+    if(s===null) return '' // projeto não existia ainda neste mês
+    return `<div class="conta-card"><div class="conta-banco">${p.banco} ${p.conta}</div>
+    <div class="conta-nome">${p.nome}<span class="badge b-proj">projeto</span></div>
+    <div class="conta-saldo ${s>0?'pos':'neg'}">${fmt(s)}</div></div>`
+  }).join('')
+  document.getElementById('dash-contas-proj').innerHTML = projCards ||
+    '<p style="font-size:13px;color:var(--text3)">Nenhum projeto com saldo neste mês.</p>'
+
+  // Convênios — saldo do mês selecionado
+  const convs=[
+    {nome:'3.5 Mi — 261879-6',          saldo:getSaldoManual('BB 261879-6 — 3.5 Mi',m)},
+    {nome:'Conv. Prefeitura — 261874-5', saldo:getSaldoManual('BB 261874-5 — Conv. Prefeitura',m)},
+  ]
+  document.getElementById('dash-contas-conv').innerHTML=convs.map(c=>`
+    <div class="conta-card"><div class="conta-banco">Brasil</div>
+    <div class="conta-nome">${c.nome}<span class="badge b-conv">convênio</span></div>
+    <div class="conta-saldo pos">${fmt(c.saldo)}</div></div>`).join('')
+
+  // Saldos edit
+  // Campos de edição de saldo — salvam para o mês selecionado
+  const contasManuais = Object.keys(STATE.saldosManuais)
+  if(!READONLY){
+    document.getElementById('dash-saldos-edit').innerHTML = contasManuais.map(k=>{
+      const isCaixa = k === 'Caixa (dinheiro físico)'
+      return `<div class="fg">
+        <label>${isCaixa ? '💵 ' : ''}${k}${isCaixa ? ' <span style="font-weight:400;color:var(--text3)">(espécie)</span>' : ''}</label>
+        <input type="number" value="${getSaldoManual(k,m).toFixed(2)}" step="0.01"
+          onchange="setSaldoManual('${k}','${m}',parseFloat(this.value)||0);salvarEstado();renderDash()"
+          ${isCaixa ? 'style="border-color:var(--amber-bd);background:var(--amber-bg)"' : ''}>
+      </div>`
+    }).join('')
+  }
+}
+
+// ══════════════ LANÇAR DRE ══════════════
+let importedRows = []
+
+function renderLancar(){
+  // Campos receitas
+  document.getElementById('rec-fields').innerHTML = CAT_RECEITAS.map(k=>`
+    <div class="fg" style="margin-bottom:8px"><label>${k}</label>
+    <input type="number" id="r-${k.replace(/\W/g,'_')}" placeholder="0,00" step="0.01" oninput="atualizarPreview()"></div>`).join('')
+  // Campos despesas
+  document.getElementById('desp-fields').innerHTML = CAT_DESPESAS.map(k=>`
+    <div class="fg" style="margin-bottom:8px"><label>${k}</label>
+    <input type="number" id="d-${k.replace(/\W/g,'_')}" placeholder="0,00" step="0.01" oninput="atualizarPreview()"></div>`).join('')
+  // Campos proj desp
+  document.getElementById('proj-desp-fields').innerHTML = CAT_DESPESAS.map(k=>`
+    <div class="fg" style="margin-bottom:8px"><label>${k}</label>
+    <input type="number" id="pd-${k.replace(/\W/g,'_')}" placeholder="0,00" step="0.01" oninput="atualizarPreview()"></div>`).join('')
+  renderMesesLancados()
+  setupDrop()
+}
+
+function setupDrop(){
+  const area = document.getElementById('drop-area')
+  if(!area||area._setup) return
+  area._setup=true
+  area.addEventListener('dragover',e=>{e.preventDefault();area.classList.add('drag-over')})
+  area.addEventListener('dragleave',()=>area.classList.remove('drag-over'))
+  area.addEventListener('drop',e=>{e.preventDefault();area.classList.remove('drag-over');processFile(e.dataTransfer.files[0])})
+}
+
+function handleFile(e){ processFile(e.target.files[0]) }
+
+function processFile(file){
+  if(!file) return
+  const r = new FileReader()
+  r.onload = e => {
+    const data = new Uint8Array(e.target.result)
+    const wb = XLSX.read(data,{type:'array'})
+    const ws = wb.Sheets[wb.SheetNames[0]]
+    const rows = XLSX.utils.sheet_to_json(ws,{header:1,defval:''})
+    importedRows = rows.filter(r=>r[0]&&r[1]!=='')
+    mostrarPreview(importedRows)
+    mapearImport(importedRows)
+  }
+  r.readAsArrayBuffer(file)
+}
+
+function mostrarPreview(rows){
+  const wrap = document.getElementById('import-preview')
+  const tblWrap = document.getElementById('preview-tbl-wrap')
+  wrap.style.display='block'
+  const header = rows[0]||[]
+  const body = rows.slice(1,20)
+  tblWrap.innerHTML=`<table class="tbl" style="font-size:12px">
+    <thead><tr>${header.map(h=>`<th>${h}</th>`).join('')}</tr></thead>
+    <tbody>${body.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
+  </table>${rows.length>21?`<p style="font-size:11px;color:var(--text3);padding:6px 8px">... e mais ${rows.length-21} linhas</p>`:''}`
+}
+
+// Mapeia automaticamente as linhas importadas para os campos
+function mapearImport(rows){
+  const dataRows = rows[0]&&isNaN(parseFloat(rows[0][1])) ? rows.slice(1) : rows
+  dataRows.forEach(r=>{
+    const cat = String(r[0]||'').trim()
+    const val = Math.abs(parseFloat(String(r[1]||'').replace(',','.').replace(/[^\d.-]/g,''))||0)
+    // Tenta mapear receita
+    const recMatch = CAT_RECEITAS.find(c=>c.toLowerCase().includes(cat.toLowerCase())||cat.toLowerCase().includes(c.toLowerCase().split(' ')[0]))
+    if(recMatch){
+      const el=document.getElementById('r-'+recMatch.replace(/\W/g,'_'))
+      if(el) el.value=val.toFixed(2)
+    }
+    // Tenta mapear despesa
+    const despMatch = CAT_DESPESAS.find(c=>c.toLowerCase().includes(cat.toLowerCase())||cat.toLowerCase().includes(c.toLowerCase().split(' ')[0]))
+    if(despMatch&&!recMatch){
+      const el=document.getElementById('d-'+despMatch.replace(/\W/g,'_'))
+      if(el) el.value=val.toFixed(2)
+    }
+  })
+  atualizarPreview()
+}
+
+function atualizarPreview(){
+  const recTotal = CAT_RECEITAS.reduce((s,k)=>s+(parseFloat(document.getElementById('r-'+k.replace(/\W/g,'_'))?.value)||0),0)
+  const despTotal= CAT_DESPESAS.reduce((s,k)=>s+(parseFloat(document.getElementById('d-'+k.replace(/\W/g,'_'))?.value)||0),0)
+  const projTotal= CAT_DESPESAS.reduce((s,k)=>s+(parseFloat(document.getElementById('pd-'+k.replace(/\W/g,'_'))?.value)||0),0)
+  const despOp = despTotal-projTotal
+  const resOp = recTotal-despOp
+  const idosos = parseInt(document.getElementById('imp-idosos')?.value)||70
+  document.getElementById('preview-resultado').innerHTML=`
+    <div class="dre-linha"><span>Total receitas</span><span class="dre-val pos">${fmt(recTotal)}</span></div>
+    <div class="dre-linha"><span>Total despesas (geral)</span><span class="dre-val neg">-${fmt(despTotal)}</span></div>
+    <div class="dre-linha"><span>Pago com projetos</span><span class="dre-val" style="color:var(--green)">-${fmt(projTotal)}</span></div>
+    <div class="dre-linha total sep"><span>Despesas operacionais</span><span class="dre-val neg">-${fmt(despOp)}</span></div>
+    <div class="dre-linha resultado sep ${resOp>=0?'pos':'neg'}"><span>Resultado operacional real</span><span class="dre-val">${resOp<0?'-':''}${fmt(resOp)}</span></div>
+    <div class="dre-linha" style="border-top:1px solid var(--border);margin-top:6px;padding-top:6px"><span>Custo por idoso</span><span class="dre-val">${fmt(despOp/idosos)}</span></div>
+    <div class="dre-linha"><span>Receita por idoso</span><span class="dre-val">${fmt(recTotal/idosos)}</span></div>`
+}
+
+function salvarDRE(){
+  const mes = document.getElementById('imp-mes').value
+  if(!mes){ alert('Selecione o mês de referência!'); return }
+  const idosos = parseInt(document.getElementById('imp-idosos').value)||70
+  const receitas={}, despesas={}, projDesp={}
+  CAT_RECEITAS.forEach(k=>{ receitas[k]=parseFloat(document.getElementById('r-'+k.replace(/\W/g,'_'))?.value)||0 })
+  CAT_DESPESAS.forEach(k=>{ despesas[k]=parseFloat(document.getElementById('d-'+k.replace(/\W/g,'_'))?.value)||0 })
+  CAT_DESPESAS.forEach(k=>{ const v=parseFloat(document.getElementById('pd-'+k.replace(/\W/g,'_'))?.value)||0; if(v) projDesp[k]=v })
+  STATE.meses[mes]={idosos,receitas,despesas,projDesp}
+  salvarEstado()
+  mesSel=mes
+  renderMesesLancados()
+  document.getElementById('lancar-msg').innerHTML=`<span style="color:var(--green)">✓ Mês ${mes} salvo com sucesso!</span>`
+  setTimeout(()=>document.getElementById('lancar-msg').innerHTML='',3000)
+}
+
+function renderMesesLancados(){
+  const el = document.getElementById('meses-lancados')
+  const meses = getMeses()
+  if(!meses.length){ el.innerHTML='<p style="font-size:13px;color:var(--text3)">Nenhum mês lançado ainda.</p>'; return }
+  el.innerHTML=`<table class="tbl" style="font-size:12px">
+    <thead><tr><th>Mês</th><th class="r">Receita</th><th class="r">Despesa op.</th><th class="r">Resultado</th><th style="text-align:center">Ações</th></tr></thead>
+    <tbody>${meses.map(m=>{
+      const c=calcMes(m)
+      return `<tr>
+        <td><strong>${m}</strong></td>
+        <td class="r">${fmtN(c.recTotal)}</td>
+        <td class="r">${fmtN(c.despOp)}</td>
+        <td class="r ${c.resOp>=0?'pos':'neg'}">${c.resOp<0?'-':''}${fmtN(c.resOp)}</td>
+        <td style="text-align:center;white-space:nowrap">
+          <button class="btn btn-sm" onclick="editarMes('${m}')" style="margin-right:4px">✏ Editar</button>
+          <button class="btn btn-sm btn-danger" onclick="excluirMes('${m}')">Excluir</button>
+        </td>
+      </tr>`
+    }).join('')}</tbody>
+  </table>`
+}
+
+function editarMes(mes){
+  const d = STATE.meses[mes]
+  if(!d) return
+  // Seleciona o mês no seletor
+  const sel = document.getElementById('imp-mes')
+  if(sel){
+    // Garante que a opção existe, se não, adiciona
+    if(![...sel.options].find(o=>o.value===mes)){
+      const opt = document.createElement('option')
+      opt.value = mes; opt.textContent = mes
+      sel.appendChild(opt)
+    }
+    sel.value = mes
+  }
+  const idEl = document.getElementById('imp-idosos')
+  if(idEl) idEl.value = d.idosos||70
+
+  // Preenche receitas
+  CAT_RECEITAS.forEach(k=>{
+    const el=document.getElementById('r-'+k.replace(/\W/g,'_'))
+    if(el) el.value=(d.receitas[k]||0).toFixed(2)
+  })
+  // Preenche despesas
+  CAT_DESPESAS.forEach(k=>{
+    const el=document.getElementById('d-'+k.replace(/\W/g,'_'))
+    if(el) el.value=(d.despesas[k]||0).toFixed(2)
+  })
+  // Preenche proj desp
+  CAT_DESPESAS.forEach(k=>{
+    const el=document.getElementById('pd-'+k.replace(/\W/g,'_'))
+    if(el) el.value=(d.projDesp[k]||0)||''
+  })
+
+  atualizarPreview()
+
+  // Scroll até o formulário e destaca
+  document.getElementById('imp-mes')?.scrollIntoView({behavior:'smooth',block:'center'})
+  document.getElementById('lancar-msg').innerHTML=
+    `<span style="color:var(--blue)">✏ Editando ${mes} — altere os valores e clique em Salvar mês.</span>`
+}
+
+function excluirMes(mes){
+  if(!confirm(`Excluir os dados de ${mes}?`)) return
+  delete STATE.meses[mes]
+  salvarEstado()
+  if(mesSel===mes){ const ms=getMeses(); mesSel=ms[ms.length-1]||'' }
+  renderMesesLancados()
+}
+
+function limparImport(){
+  CAT_RECEITAS.forEach(k=>{ const el=document.getElementById('r-'+k.replace(/\W/g,'_')); if(el) el.value='' })
+  CAT_DESPESAS.forEach(k=>{ const el=document.getElementById('d-'+k.replace(/\W/g,'_')); if(el) el.value='' })
+  CAT_DESPESAS.forEach(k=>{ const el=document.getElementById('pd-'+k.replace(/\W/g,'_')); if(el) el.value='' })
+  document.getElementById('import-preview').style.display='none'
+  document.getElementById('preview-resultado').innerHTML='<p style="font-size:13px;color:var(--text3)">Preencha os campos ao lado para ver o resultado.</p>'
+  importedRows=[]
+}
+
+function baixarModelo(){
+  const ws = XLSX.utils.aoa_to_sheet([
+    ['Categoria','Valor','Observação'],
+    ['','','--- RECEITAS (valores positivos) ---'],
+    ...CAT_RECEITAS.map(k=>[k,0,'']),
+    ['','','--- DESPESAS (valores positivos) ---'],
+    ...CAT_DESPESAS.map(k=>[k,0,'']),
+    ['','','--- DESPESAS PAGAS COM PROJETO ---'],
+    ...CAT_DESPESAS.map(k=>['PROJ_'+k,0,'']),
+  ])
+  const wb = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(wb,ws,'DRE')
+  XLSX.writeFile(wb,'modelo_dre_asilo.xlsx')
+}
+
+// ══════════════ DESPESAS DO MÊS ══════════════
+function renderDesp(){
+  buildMesSel('desp-mes-sel','renderDesp()')
+  const m=mesSel, d=STATE.meses[m]
+  if(!d){ document.getElementById('desp-cards').innerHTML='<p style="color:var(--text3);font-size:13px">Nenhum dado para este mês.</p>'; return }
+  const c=calcMes(m)
+  document.getElementById('desp-cards').innerHTML=[
+    {lbl:'Total geral pago no mês',       val:c.despTotal,            cls:'neg',sub:'todas as fontes'},
+    {lbl:'Pago com receita operacional',   val:c.despOp,               cls:'neg',sub:pct(c.despOp,c.despTotal)+'% do total'},
+    {lbl:'Pago com projetos',              val:c.projTotal,            cls:'pos',sub:pct(c.projTotal,c.despTotal)+'% do total'},
+    {lbl:'Custo real por idoso',           val:c.custoIdoso,           cls:'neu',sub:'só operação'},
+  ].map(x=>`<div class="card-m"><div class="lbl">${x.lbl}</div><div class="val ${x.cls}">${x.val<0?'-':''}${fmt(x.val)}</div><div class="sub">${x.sub}</div></div>`).join('')
+
+  let rows='',totAll=0,totPrj=0,totOp=0
+  CAT_DESPESAS.forEach(k=>{
+    const tot=d.despesas[k]||0, proj=d.projDesp[k]||0, op=tot-proj
+    totAll+=tot; totPrj+=proj; totOp+=op
+    rows+=`<tr><td>${k}</td><td class="r">${fmt(tot)}</td><td class="r ${proj>0?'proj-val':''}">${proj>0?fmt(proj):'—'}</td><td class="r">${fmt(op)}</td></tr>`
+  })
+  rows+=`<tr><td>Total</td><td class="r">${fmt(totAll)}</td><td class="r proj-val">${totPrj>0?fmt(totPrj):'—'}</td><td class="r">${fmt(totOp)}</td></tr>`
+  document.getElementById('desp-tbody').innerHTML=rows
+
+  const ctxComp=document.getElementById('chartDespComp')
+  if(chDespComp) chDespComp.destroy()
+  const cats=CAT_DESPESAS.filter(k=>(d.despesas[k]||0)>0)
+  chDespComp=new Chart(ctxComp,{type:'bar',data:{labels:cats,datasets:[
+    {label:'Operacional',data:cats.map(k=>(d.despesas[k]||0)-(d.projDesp[k]||0)),backgroundColor:'#1a4fa0',borderWidth:0},
+    {label:'Projetos',  data:cats.map(k=>d.projDesp[k]||0),backgroundColor:'#0a6640',borderWidth:0},
+  ]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:dd=>dd.dataset.label+': '+fmt(dd.raw)}}},
+    scales:{x:{stacked:true,grid:{color:'rgba(0,0,0,0.06)'},ticks:{font:{size:9},callback:v=>'R$'+Math.round(v/1000)+'k'}},
+      y:{stacked:true,grid:{display:false},ticks:{font:{size:10}}}}}
+  })
+
+  const meses=getMeses()
+  const ctxEvol=document.getElementById('chartDespEvol')
+  if(chDespEvol) chDespEvol.destroy()
+  chDespEvol=new Chart(ctxEvol,{type:'bar',data:{labels:meses,datasets:[
+    {label:'Operacional',data:meses.map(mk=>calcMes(mk)?.despOp||0),backgroundColor:'#1a4fa0',borderWidth:0},
+    {label:'Projetos',   data:meses.map(mk=>calcMes(mk)?.projTotal||0),backgroundColor:'#0a6640',borderWidth:0},
+  ]},options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:dd=>dd.dataset.label+': '+fmt(dd.raw)}}},
+    scales:{y:{stacked:true,grid:{color:'rgba(0,0,0,0.06)'},ticks:{font:{size:10},callback:v=>'R$'+Math.round(v/1000)+'k'}},
+      x:{stacked:true,grid:{display:false},ticks:{font:{size:10}}}}}
+  })
+}
+
+// ══════════════ GERENCIAR PROJETOS ══════════════
+
+function getProjetos(){
+  // Lista dinâmica salva no STATE
+  if(!STATE.projetos) STATE.projetos = [
+    {id:'p2',nome:'Obra parte 2', conta:'22202-x', banco:'BB'},
+    {id:'p4',nome:'Farmácia',     conta:'21205-9', banco:'BB'},
+    {id:'p5',nome:'Lavanderia',   conta:'22199-6', banco:'BB'},
+    {id:'p6',nome:'FEI SC',       conta:'22899-0', banco:'BB'},
+  ]
+  return STATE.projetos
+}
+
+function gerarIdProjeto(){
+  const existentes = getProjetos().map(p=>p.id)
+  let i = 0
+  while(existentes.includes('p'+i)) i++
+  return 'p'+i
+}
+
+function adicionarProjeto(){
+  const nome  = document.getElementById('np-nome')?.value?.trim()
+  const banco = document.getElementById('np-banco')?.value?.trim()||'BB'
+  const conta = document.getElementById('np-conta')?.value?.trim()
+  const total = parseFloat(document.getElementById('np-total')?.value)||0
+  const venc  = document.getElementById('np-venc')?.value?.trim()||''
+  const msg   = document.getElementById('np-msg')
+
+  if(!nome){ msg.innerHTML='<span style="color:var(--red)">Informe o nome do projeto.</span>'; return }
+  if(!conta){ msg.innerHTML='<span style="color:var(--red)">Informe o número da conta.</span>'; return }
+
+  const id = gerarIdProjeto()
+  getProjetos().push({id, nome, conta, banco})
+  if(!STATE.projData[id]) STATE.projData[id]={totalCaptado:total, vencimento:venc, historico:[]}
+
+  // Limpar campos
+  ;['np-nome','np-banco','np-conta','np-total','np-venc'].forEach(k=>{ const el=document.getElementById(k); if(el) el.value=k==='np-banco'?'BB':'' })
+
+  salvarEstado()
+  buildNavProjetos()
+  buildProjTabs()
+  renderListaProjetos()
+  msg.innerHTML=`<span style="color:var(--green)">✓ Projeto "${nome}" adicionado!</span>`
+  setTimeout(()=>msg.innerHTML='',3000)
+}
+
+function excluirProjeto(id){
+  const proj = getProjetos().find(p=>p.id===id)
+  if(!proj) return
+  if(!confirm(`Excluir o projeto "${proj.nome}"?\n\nTodo o histórico de lançamentos será perdido. Esta ação não pode ser desfeita.`)) return
+  STATE.projetos = getProjetos().filter(p=>p.id!==id)
+  delete STATE.projData[id]
+  salvarEstado()
+  buildNavProjetos()
+  buildProjTabs()
+  renderListaProjetos()
+  showTab('gerenciar-proj')
+}
+
+function renderListaProjetos(){
+  const el = document.getElementById('lista-projetos')
+  if(!el) return
+  const projs = getProjetos()
+  if(!projs.length){ el.innerHTML='<p style="font-size:13px;color:var(--text3)">Nenhum projeto cadastrado.</p>'; return }
+  el.innerHTML = projs.map(p=>{
+    const d = STATE.projData[p.id]||{}
+    const hist = d.historico||[]
+    const saldo = hist.length ? hist[hist.length-1].saldoFinal : 0
+    return `<div style="display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border)">
+      <div>
+        <div style="font-size:13px;font-weight:600;color:var(--text)">${p.nome}</div>
+        <div style="font-size:11px;color:var(--text3)">${p.banco} ${p.conta} · Saldo: ${fmt(saldo)} · ${hist.length} lançamento(s)</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-shrink:0">
+        <button class="btn btn-sm" onclick="showTab('${p.id}')">Abrir</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirProjeto('${p.id}')">Excluir</button>
+      </div>
+    </div>`
+  }).join('')
+}
+
+function buildNavProjetos(){
+  const el = document.getElementById('nav-proj-btns')
+  if(!el) return
+  el.innerHTML = getProjetos().map(p=>
+    `<button class="nav-btn proj-tab" onclick="showTab('${p.id}')">${p.nome}</button>`
+  ).join('')
+}
+
+// ══════════════ ABAS PROJETOS ══════════════
+function buildProjTabs(){
+  document.getElementById('proj-tabs-container').innerHTML = getProjetos().map(p=>`
+    <div class="tab" id="tab-${p.id}">
+      <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:4px">
+        <h2 style="font-size:17px;font-weight:600">${p.nome}</h2>
+        <span class="badge b-proj">projeto</span>
+      </div>
+      <p style="font-size:12px;color:var(--text3);margin-bottom:18px">${p.banco} — Conta ${p.conta}</p>
+      <div class="two-col" style="margin-bottom:16px">
+        <div class="box">
+          <h3>Informações do projeto</h3>
+          <div class="form-grid">
+            <div class="fg"><label>Valor total captado (R$)</label>
+              <input type="number" id="${p.id}-total" value="${STATE.projData[p.id]?.totalCaptado||''}" placeholder="0,00" step="0.01"></div>
+            <div class="fg"><label>Vencimento</label>
+              <input type="text" id="${p.id}-venc" value="${STATE.projData[p.id]?.vencimento||''}" placeholder="DD/MM/AAAA"></div>
+          </div>
+          <button class="btn btn-primary" onclick="salvarInfoProj('${p.id}')">Salvar informações</button>
+        </div>
+        <div class="box"><h3>Situação atual</h3><div id="${p.id}-status"></div></div>
+      </div>
+      <div class="two-col">
+        <div>
+          <p class="secao" id="${p.id}-form-titulo">Lançar mês</p>
+          <div class="box">
+            <div class="form-grid">
+              <div class="fg" style="grid-column:1/-1"><label>Mês de referência</label>
+                <input type="text" id="${p.id}-mes" placeholder="Ex: Jun/2026"></div>
+              <div class="fg"><label>Saldo inicial (R$)</label>
+                <input type="number" id="${p.id}-si" placeholder="0,00" step="0.01" oninput="autoCalcProj('${p.id}')"></div>
+              <div class="fg"><label>Rendimentos (R$)</label>
+                <input type="number" id="${p.id}-rend" placeholder="0,00" step="0.01" oninput="autoCalcProj('${p.id}')"></div>
+              <div class="fg"><label>Despesas pagas (R$)</label>
+                <input type="number" id="${p.id}-desp" placeholder="0,00" step="0.01" oninput="autoCalcProj('${p.id}')"></div>
+              <div class="fg"><label>Saldo final (calculado)</label>
+                <input type="number" id="${p.id}-sf" placeholder="automático" step="0.01" style="background:var(--surface2)" readonly></div>
+            </div>
+            <div class="flex-gap">
+              <button class="btn btn-green" id="${p.id}-btn-lancar" onclick="lancarMesProj('${p.id}')">✓ Lançar mês</button>
+              <button class="btn" onclick="limparFormProj('${p.id}')">Cancelar</button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <p class="secao">Histórico de lançamentos</p>
+          <div class="box" id="${p.id}-hist"></div>
+        </div>
+      </div>
+    </div>`).join('')
+  getProjetos().forEach(p=>renderProjStatus(p.id))
+}
+
+function autoCalcProj(pid){
+  const si  = parseFloat(document.getElementById(pid+'-si')?.value)||0
+  const rend= parseFloat(document.getElementById(pid+'-rend')?.value)||0
+  const desp= parseFloat(document.getElementById(pid+'-desp')?.value)||0
+  const sfEl= document.getElementById(pid+'-sf')
+  if(sfEl) sfEl.value=(si+rend-desp).toFixed(2)
+}
+
+function salvarInfoProj(pid){
+  if(!STATE.projData[pid]) STATE.projData[pid]={totalCaptado:0,vencimento:'',historico:[]}
+  STATE.projData[pid].totalCaptado=parseFloat(document.getElementById(pid+'-total')?.value)||0
+  STATE.projData[pid].vencimento=document.getElementById(pid+'-venc')?.value||''
+  salvarEstado()
+  renderProjStatus(pid)
+}
+
+// Ordena histórico por data (formato: MMM/YYYY ou MES/ANO)
+function ordenarHistorico(hist){
+  const MESES_ORD = ['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ']
+  return [...hist].sort((a,b)=>{
+    const parseM = s => {
+      const parts = String(s).toUpperCase().replace(/\//,'|').split('|')
+      const mi = MESES_ORD.indexOf(parts[0]?.substring(0,3))
+      const ano = parseInt(parts[1])||0
+      return ano*12 + (mi>=0?mi:0)
+    }
+    return parseM(a.mes) - parseM(b.mes)
+  })
+}
+
+function lancarMesProj(pid){
+  const mes = document.getElementById(pid+'-mes')?.value?.trim()
+  if(!mes){alert('Informe o mês de referência.');return}
+  const si  = parseFloat(document.getElementById(pid+'-si')?.value)||0
+  const rend= parseFloat(document.getElementById(pid+'-rend')?.value)||0
+  const desp= parseFloat(document.getElementById(pid+'-desp')?.value)||0
+  const sf  = parseFloat(document.getElementById(pid+'-sf')?.value)||(si+rend-desp)
+  const entry= {mes,saldoInicial:si,rendimentos:rend,despesas:desp,saldoFinal:sf}
+  if(!STATE.projData[pid]) STATE.projData[pid]={totalCaptado:0,vencimento:'',historico:[]}
+  const idx = STATE.projData[pid].historico.findIndex(h=>h.mes.toUpperCase()===mes.toUpperCase())
+  if(idx>=0) STATE.projData[pid].historico[idx]=entry
+  else STATE.projData[pid].historico.push(entry)
+  // Sempre reordena por data
+  STATE.projData[pid].historico = ordenarHistorico(STATE.projData[pid].historico)
+  salvarEstado()
+  renderProjStatus(pid)
+  limparFormProj(pid)
+}
+
+function limparFormProj(pid){
+  ;[pid+'-mes',pid+'-si',pid+'-rend',pid+'-desp'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.value=''
+  })
+  const sf=document.getElementById(pid+'-sf'); if(sf) sf.value=''
+  // Restaura título e botão
+  const titulo=document.getElementById(pid+'-form-titulo')
+  if(titulo) titulo.textContent='Lançar mês'
+  const btn=document.getElementById(pid+'-btn-lancar')
+  if(btn) btn.textContent='✓ Lançar mês'
+}
+
+function editarLancamentoProj(pid, mes){
+  const hist = STATE.projData[pid]?.historico||[]
+  const entry = hist.find(h=>h.mes===mes)
+  if(!entry) return
+  // Preenche o formulário
+  const set = (id,v)=>{ const el=document.getElementById(id); if(el) el.value=v }
+  set(pid+'-mes', entry.mes)
+  set(pid+'-si',  entry.saldoInicial.toFixed(2))
+  set(pid+'-rend',entry.rendimentos.toFixed(2))
+  set(pid+'-desp',entry.despesas.toFixed(2))
+  set(pid+'-sf',  entry.saldoFinal.toFixed(2))
+  // Atualiza título e botão para modo edição
+  const titulo=document.getElementById(pid+'-form-titulo')
+  if(titulo) titulo.textContent='Editando — '+mes
+  const btn=document.getElementById(pid+'-btn-lancar')
+  if(btn) btn.textContent='✓ Salvar edição'
+  // Scroll até o formulário
+  document.getElementById(pid+'-mes')?.scrollIntoView({behavior:'smooth',block:'center'})
+}
+
+function excluirLancamentoProj(pid,mes){
+  if(!confirm('Excluir lançamento de '+mes+'?')) return
+  STATE.projData[pid].historico=STATE.projData[pid].historico.filter(h=>h.mes!==mes)
+  salvarEstado()
+  renderProjStatus(pid)
+}
+
+function renderProjStatus(pid){
+  if(!STATE.projData[pid]) STATE.projData[pid]={totalCaptado:0,vencimento:'',historico:[]}
+  const d=STATE.projData[pid], hist=ordenarHistorico(d.historico||[])
+  const saldo=hist.length?hist[hist.length-1].saldoFinal:0
+  const total=d.totalCaptado||0
+  const usado=total-saldo
+  const usadoPct=total>0?Math.min(100,Math.round(usado/total*100)):0
+  const cor=saldo>0?'#0a6640':'#8a1f1f'
+  const totalRend=hist.reduce((s,h)=>s+(h.rendimentos||0),0)
+  const totalDesp=hist.reduce((s,h)=>s+(h.despesas||0),0)
+
+  let html=`<div class="proj-status-grid">
+    <div class="card-m"><div class="lbl">Valor captado</div><div class="val neu" style="font-size:15px">${total>0?fmt(total):'Não informado'}</div></div>
+    <div class="card-m"><div class="lbl">Saldo atual</div><div class="val ${saldo>0?'pos':'neg'}" style="font-size:15px">${fmt(saldo)}</div></div>
+    <div class="card-m"><div class="lbl">Vencimento</div><div class="val neu" style="font-size:13px">${d.vencimento||'Não informado'}</div></div>
+  </div>`
+  if(total>0){
+    html+=`<p style="font-size:12px;color:var(--text3);margin-bottom:5px">Utilizado: <strong>${usadoPct}%</strong> de ${fmt(total)}</p>
+    <div class="barra-wrap"><div class="barra-fill" style="width:${usadoPct}%;background:${cor}"></div></div>`
+  }
+  if(hist.length){
+    html+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+      <div class="card-m"><div class="lbl">Total rendimentos</div><div class="val pos">${fmt(totalRend)}</div></div>
+      <div class="card-m"><div class="lbl">Total despesas</div><div class="val neg">${fmt(totalDesp)}</div></div>
+    </div>`
+  }
+
+  const statusEl=document.getElementById(pid+'-status')
+  if(statusEl) statusEl.innerHTML=html
+
+  // Histórico com editar
+  const hEl=document.getElementById(pid+'-hist')
+  if(!hEl) return
+  if(!hist.length){hEl.innerHTML=`<p style="font-size:13px;color:var(--text3)">Nenhum lançamento ainda.</p>`;return}
+  hEl.innerHTML=`<div style="overflow-x:auto"><table class="hist-tbl">
+    <thead><tr>
+      <th style="text-align:left">Mês</th>
+      <th>Saldo inicial</th><th>Rendimentos</th><th>Despesas</th><th>Saldo final</th>
+      <th style="text-align:center">Ações</th>
+    </tr></thead>
+    <tbody>${hist.map(h=>`<tr>
+      <td>${h.mes}</td>
+      <td>${fmtN(h.saldoInicial)}</td>
+      <td style="color:var(--green)">+${fmtN(h.rendimentos)}</td>
+      <td style="color:var(--red)">-${fmtN(h.despesas)}</td>
+      <td style="font-weight:600;color:${h.saldoFinal>0?'var(--green)':'var(--red)'}">${fmtN(h.saldoFinal)}</td>
+      <td style="text-align:center;white-space:nowrap">
+        <button class="btn btn-sm" onclick="editarLancamentoProj('${pid}','${h.mes}')" style="margin-right:4px">✏ Editar</button>
+        <button class="btn btn-sm btn-danger" onclick="excluirLancamentoProj('${pid}','${h.mes}')">Excluir</button>
+      </td>
+    </tr>`).join('')}</tbody>
+  </table></div>`
+}
+
+// ══════════════ COMPARATIVO DRE ══════════════
+let chCompEvol=null, chCompVar=null
+
+function renderComparativo(){
+  const meses = getMeses()
+  if(meses.length < 2){
+    document.getElementById('comp-analise').innerHTML=
+      '<div class="alerta al-at">⚠️ Você precisa ter pelo menos 2 meses lançados para usar o comparativo.</div>'
+    return
+  }
+  const modo = document.getElementById('comp-modo')?.value || 'despesas'
+
+  // Calcula dados de todos os meses
+  const dados = meses.map(m=>({ mes:m, ...calcMes(m), d:STATE.meses[m] }))
+
+  // ── Cards resumo por mês ──────────────────────────────────────
+  document.getElementById('comp-cards-meses').innerHTML =
+    `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">` +
+    dados.map((d,i)=>{
+      const prev = i>0 ? dados[i-1] : null
+      const diff = prev ? d.resOp - prev.resOp : null
+      const diffStr = diff!==null
+        ? `<span style="font-size:10px;color:${diff>=0?'var(--green)':'var(--red)'}">${diff>=0?'▲':'▼'} ${fmt(Math.abs(diff))}</span>`
+        : ''
+      return `<div class="card-m" style="${d.mes===mesSel?'border-color:var(--blue);border-width:2px':''}">
+        <div class="lbl">${d.mes}</div>
+        <div class="val ${d.resOp>=0?'pos':'neg'}" style="font-size:15px">${d.resOp<0?'-':''}${fmt(d.resOp)}</div>
+        <div class="sub">op. real${diff!==null?' · ':''}</div>
+        ${diffStr}
+      </div>`
+    }).join('') + `</div>`
+
+  // ── Análise automática ────────────────────────────────────────
+  if(meses.length >= 2){
+    const ult  = dados[dados.length-1]
+    const penu = dados[dados.length-2]
+
+    // Variações por categoria de despesa
+    const varDesp = CAT_DESPESAS.map(k=>{
+      const vUlt  = (ult.d.despesas[k]||0) - (ult.d.projDesp[k]||0)
+      const vPenu = (penu.d.despesas[k]||0) - (penu.d.projDesp[k]||0)
+      const diff  = vUlt - vPenu
+      const pctV  = vPenu>0 ? Math.round(diff/vPenu*100) : 0
+      return {cat:k, vUlt, vPenu, diff, pctV}
+    }).filter(x=>x.vPenu>0||x.vUlt>0)
+    .sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff))
+
+    const maioresCrescimentos = varDesp.filter(x=>x.diff>0).slice(0,3)
+    const maioresQuedas       = varDesp.filter(x=>x.diff<0).slice(0,3)
+
+    // Variações receita
+    const varRec = CAT_RECEITAS.map(k=>{
+      const vUlt  = ult.d.receitas[k]||0
+      const vPenu = penu.d.receitas[k]||0
+      const diff  = vUlt-vPenu
+      const pctV  = vPenu>0?Math.round(diff/vPenu*100):0
+      return {cat:k,vUlt,vPenu,diff,pctV}
+    }).filter(x=>x.vPenu>0||x.vUlt>0).sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff))
+
+    const recCresceu = varRec.filter(x=>x.diff>0).slice(0,2)
+    const recCaiu    = varRec.filter(x=>x.diff<0).slice(0,2)
+
+    const resUlt  = ult.resOp
+    const resPenu = penu.resOp
+    const resDiff = resUlt - resPenu
+    const resPct  = resPenu!==0 ? Math.round(resDiff/Math.abs(resPenu)*100) : 0
+
+    let html = `<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px">`
+    html += `<div style="font-size:12px;font-weight:600;color:var(--text3);letter-spacing:.04em;text-transform:uppercase;margin-bottom:12px">
+      🤖 Análise automática — ${penu.mes} → ${ult.mes}</div>`
+
+    // Resultado
+    html += `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:14px">`
+    html += cardAnalise('Resultado operacional', resPenu, resUlt, resDiff, resPct)
+    html += cardAnalise('Total receitas', penu.recTotal, ult.recTotal, ult.recTotal-penu.recTotal, Math.round((ult.recTotal-penu.recTotal)/penu.recTotal*100))
+    html += cardAnalise('Total despesas op.', penu.despOp, ult.despOp, ult.despOp-penu.despOp, Math.round((ult.despOp-penu.despOp)/penu.despOp*100))
+    html += cardAnalise('Custo por idoso', penu.custoIdoso, ult.custoIdoso, ult.custoIdoso-penu.custoIdoso, Math.round((ult.custoIdoso-penu.custoIdoso)/penu.custoIdoso*100))
+    html += `</div>`
+
+    // Despesas que mais subiram
+    if(maioresCrescimentos.length){
+      html += `<div style="margin-bottom:10px"><div style="font-size:11px;font-weight:600;color:var(--red);margin-bottom:6px">⬆ DESPESAS QUE MAIS SUBIRAM</div>`
+      html += `<div style="display:flex;flex-wrap:wrap;gap:8px">`
+      maioresCrescimentos.forEach(x=>{
+        html += `<div style="background:var(--red-bg);border:1px solid var(--red-bd);border-radius:var(--r-sm);padding:6px 10px;font-size:12px">
+          <strong>${x.cat}</strong><br>
+          <span style="color:var(--red)">${fmt(x.vPenu)} → ${fmt(x.vUlt)}</span>
+          <span style="color:var(--red);font-weight:600;margin-left:4px">+${x.pctV}%</span>
+        </div>`
+      })
+      html += `</div></div>`
+    }
+
+    // Despesas que mais caíram
+    if(maioresQuedas.length){
+      html += `<div style="margin-bottom:10px"><div style="font-size:11px;font-weight:600;color:var(--green);margin-bottom:6px">⬇ DESPESAS QUE MAIS CAÍRAM</div>`
+      html += `<div style="display:flex;flex-wrap:wrap;gap:8px">`
+      maioresQuedas.forEach(x=>{
+        html += `<div style="background:var(--green-bg);border:1px solid var(--green-bd);border-radius:var(--r-sm);padding:6px 10px;font-size:12px">
+          <strong>${x.cat}</strong><br>
+          <span style="color:var(--green)">${fmt(x.vPenu)} → ${fmt(x.vUlt)}</span>
+          <span style="color:var(--green);font-weight:600;margin-left:4px">${x.pctV}%</span>
+        </div>`
+      })
+      html += `</div></div>`
+    }
+
+    // Receitas
+    if(recCresceu.length||recCaiu.length){
+      html += `<div><div style="font-size:11px;font-weight:600;color:var(--text3);margin-bottom:6px">📥 VARIAÇÕES DE RECEITA</div>`
+      html += `<div style="display:flex;flex-wrap:wrap;gap:8px">`
+      ;[...recCresceu,...recCaiu].forEach(x=>{
+        const cor = x.diff>=0 ? 'var(--green)' : 'var(--red)'
+        const bgKey = x.diff>=0 ? 'green' : 'red'
+        html += `<div style="background:var(--${bgKey}-bg);border:1px solid var(--${bgKey}-bd);border-radius:var(--r-sm);padding:6px 10px;font-size:12px">
+          <strong>${x.cat}</strong><br>
+          <span style="color:${cor}">${fmt(x.vPenu)} → ${fmt(x.vUlt)}</span>
+          <span style="color:${cor};font-weight:600;margin-left:4px">${x.diff>=0?'+':''}${x.pctV}%</span>
+        </div>`
+      })
+      html += `</div></div>`
+    }
+
+    html += `</div>`
+    document.getElementById('comp-analise').innerHTML = html
+  }
+
+  // ── Gráfico evolução ─────────────────────────────────────────
+  const ctxEvol = document.getElementById('chartCompEvolucao')
+  if(chCompEvol) chCompEvol.destroy()
+  const datasets = []
+  if(modo==='receitas'||modo==='ambos'){
+    datasets.push({label:'Receitas',data:dados.map(d=>d.recTotal),borderColor:'#0a6640',backgroundColor:'rgba(10,102,64,.12)',fill:true,tension:.3,pointRadius:4,borderWidth:2})
+  }
+  if(modo==='despesas'||modo==='ambos'){
+    datasets.push({label:'Despesas op.',data:dados.map(d=>d.despOp),borderColor:'#8a1f1f',backgroundColor:'rgba(138,31,31,.08)',fill:true,tension:.3,pointRadius:4,borderWidth:2})
+    datasets.push({label:'Despesas c/ projetos',data:dados.map(d=>d.projTotal),borderColor:'#1a4fa0',backgroundColor:'rgba(26,79,160,.08)',fill:true,tension:.3,pointRadius:4,borderWidth:2,borderDash:[4,3]})
+  }
+  if(modo==='resultado'){
+    datasets.push({label:'Resultado op. real',data:dados.map(d=>d.resOp),borderColor:'#1a4fa0',backgroundColor:dados.map(d=>d.resOp>=0?'rgba(10,102,64,.15)':'rgba(138,31,31,.15)'),fill:true,tension:.3,pointRadius:5,borderWidth:2,
+      pointBackgroundColor:dados.map(d=>d.resOp>=0?'#0a6640':'#8a1f1f')})
+  }
+  chCompEvol = new Chart(ctxEvol,{type:'line',data:{labels:meses,datasets},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,position:'bottom',labels:{font:{size:11},boxWidth:12}},
+        tooltip:{callbacks:{label:d=>d.dataset.label+': '+(d.raw<0?'-':'')+fmt(d.raw)}}},
+      scales:{y:{grid:{color:'rgba(0,0,0,0.06)'},ticks:{font:{size:10},callback:v=>'R$'+Math.round(v/1000)+'k'}},
+        x:{grid:{display:false},ticks:{font:{size:10}}}}}
+  })
+
+  // ── Gráfico variação por categoria ──────────────────────────
+  const ctxVar = document.getElementById('chartCompVariacao')
+  if(chCompVar) chCompVar.destroy()
+  if(meses.length>=2){
+    const ult=dados[dados.length-1], penu=dados[dados.length-2]
+    const cats = CAT_DESPESAS.filter(k=>(ult.d.despesas[k]||0)>0||(penu.d.despesas[k]||0)>0)
+    const diffs = cats.map(k=>{
+      const vU=(ult.d.despesas[k]||0)-(ult.d.projDesp[k]||0)
+      const vP=(penu.d.despesas[k]||0)-(penu.d.projDesp[k]||0)
+      return vU-vP
+    })
+    chCompVar = new Chart(ctxVar,{type:'bar',data:{labels:cats,datasets:[{
+      label:'Variação (R$)',data:diffs,
+      backgroundColor:diffs.map(v=>v>0?'rgba(138,31,31,.7)':'rgba(10,102,64,.7)'),
+      borderColor:diffs.map(v=>v>0?'#8a1f1f':'#0a6640'),borderWidth:1
+    }]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',
+      plugins:{legend:{display:false},
+        tooltip:{callbacks:{label:d=>(d.raw>0?'+':'')+fmt(d.raw)+' vs mês anterior'}}},
+      scales:{x:{grid:{color:'rgba(0,0,0,0.06)'},ticks:{font:{size:9},callback:v=>(v>0?'+':'')+Math.round(v/1000)+'k'}},
+        y:{grid:{display:false},ticks:{font:{size:10}}}}}
+    })
+  }
+
+  // ── Tabela comparativa ────────────────────────────────────────
+  const categorias = modo==='resultado'
+    ? ['Receita total','Despesas total','Despesas op.','Pago c/ projetos','Resultado op. real','Custo por idoso']
+    : modo==='receitas' ? CAT_RECEITAS
+    : CAT_DESPESAS
+
+  document.getElementById('comp-titulo-tabela').textContent =
+    modo==='resultado'?'resumo':'por categoria'
+
+  let thead = `<thead><tr><th>Categoria</th>`
+  meses.forEach(m=> thead+=`<th class="r">${m}</th>`)
+  thead += `<th class="r" style="color:var(--blue)">Var. último</th></tr></thead>`
+
+  let tbody = `<tbody>`
+
+  const getVal = (d, cat, modo) => {
+    if(modo==='resultado'){
+      if(cat==='Receita total')      return d.recTotal
+      if(cat==='Despesas total')     return d.despTotal
+      if(cat==='Despesas op.')       return d.despOp
+      if(cat==='Pago c/ projetos')   return d.projTotal
+      if(cat==='Resultado op. real') return d.resOp
+      if(cat==='Custo por idoso')    return d.custoIdoso
+    }
+    if(modo==='receitas') return d.d.receitas[cat]||0
+    // despesas: mostra operacional (sem projeto)
+    return (d.d.despesas[cat]||0)-(d.d.projDesp[cat]||0)
+  }
+
+  categorias.forEach(cat=>{
+    const vals = dados.map(d=>getVal(d,cat,modo))
+    const ult  = vals[vals.length-1]
+    const penu = vals.length>=2?vals[vals.length-2]:null
+    const diff = penu!==null ? ult-penu : null
+    const pctV = diff!==null&&penu!==0 ? Math.round(diff/Math.abs(penu)*100) : null
+    const isNeg = cat==='Despesas total'||cat==='Despesas op.'||cat==='Pago c/ projetos'||CAT_DESPESAS.includes(cat)
+
+    // Cor da linha se variação relevante (>15%)
+    const bgLine = diff!==null && Math.abs(pctV||0)>=15
+      ? (diff>0 ? (isNeg?'background:rgba(138,31,31,.04)':'background:rgba(10,102,64,.04)') : (isNeg?'background:rgba(10,102,64,.04)':'background:rgba(138,31,31,.04)'))
+      : ''
+
+    tbody += `<tr style="${bgLine}"><td style="font-size:13px">${cat}</td>`
+    vals.forEach((v,i)=>{
+      const isCur = meses[i]===mesSel
+      tbody += `<td class="r" style="font-size:12px;${isCur?'font-weight:600;color:var(--text)':''}">${v<0?'-':''}${fmtN(Math.abs(v))}</td>`
+    })
+    // Coluna variação
+    if(diff!==null){
+      const cor = diff===0?'var(--text3)':diff>0?(isNeg?'var(--red)':'var(--green)'):(isNeg?'var(--green)':'var(--red)')
+      tbody += `<td class="r" style="font-size:12px;font-weight:600;color:${cor}">${diff>=0?'+':''}${fmtN(diff)}<br><span style="font-size:10px">${pctV!==null?(diff>=0?'+':'')+pctV+'%':''}</span></td>`
+    } else {
+      tbody += `<td class="r">—</td>`
+    }
+    tbody += `</tr>`
+  })
+
+  // Linha de total (exceto resultado)
+  if(modo!=='resultado'){
+    const totais = dados.map(d=>
+      modo==='receitas'
+        ? d.recTotal
+        : d.despOp
+    )
+    const tUlt=totais[totais.length-1], tPenu=totais.length>=2?totais[totais.length-2]:null
+    const tDiff=tPenu!==null?tUlt-tPenu:null
+    const tPct=tDiff!==null&&tPenu!==0?Math.round(tDiff/Math.abs(tPenu)*100):null
+    tbody += `<tr style="border-top:2px solid var(--border2)"><td style="font-size:13px;font-weight:600">Total</td>`
+    totais.forEach((v,i)=>{
+      tbody+=`<td class="r" style="font-size:13px;font-weight:600">${fmtN(v)}</td>`
+    })
+    if(tDiff!==null){
+      const cor=tDiff===0?'var(--text3)':tDiff>0?(modo==='despesas'?'var(--red)':'var(--green)'):(modo==='despesas'?'var(--green)':'var(--red)')
+      tbody+=`<td class="r" style="font-size:12px;font-weight:600;color:${cor}">${tDiff>=0?'+':''}${fmtN(tDiff)}<br><span style="font-size:10px">${tPct!==null?(tDiff>=0?'+':'')+tPct+'%':''}</span></td>`
+    } else tbody+=`<td></td>`
+    tbody+=`</tr>`
+  }
+
+  tbody += `</tbody>`
+  document.getElementById('comp-tabela').innerHTML = thead + tbody
+}
+
+function cardAnalise(label, prev, atual, diff, pctV){
+  // Para resultado e receitas: subir é bom; para despesas: subir é ruim
+  const isDesp = label.toLowerCase().includes('desp') || label.toLowerCase().includes('custo')
+  const bom = isDesp ? diff<=0 : diff>=0
+  const cor  = diff===0 ? 'var(--text2)' : bom ? 'var(--green)' : 'var(--red)'
+  const icon = diff===0 ? '→' : diff>0 ? '▲' : '▼'
+  return `<div style="background:var(--surface2);border-radius:var(--r-sm);padding:10px 12px">
+    <div style="font-size:10px;color:var(--text3);margin-bottom:4px;font-weight:500">${label.toUpperCase()}</div>
+    <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:3px">${diff<0&&label.includes('Resultado')?'-':''}${fmt(atual)}</div>
+    <div style="font-size:11px;color:${cor};font-weight:600">${icon} ${diff>=0?'+':''}${fmt(diff)} ${pctV!==0?'('+pctV+'%)':''}</div>
+    <div style="font-size:10px;color:var(--text3);margin-top:1px">era ${fmt(prev)}</div>
+  </div>`
+}
+
+// ── INIT ──────────────────────────────────────────────────────────
+if(READONLY){
+  // Aplica modo somente leitura
+  document.querySelector('.header h1').insertAdjacentHTML('afterend',
+    '<span style="display:inline-block;margin-left:10px;font-size:10px;padding:2px 8px;border-radius:20px;background:#fdf3e0;color:#7a4a08;border:1px solid #e0c878;font-weight:600;vertical-align:middle">👁 somente leitura</span>')
+  document.getElementById('header-actions').style.display = 'none'
+  document.querySelectorAll('.readonly-hide').forEach(el=>el.style.display='none')
+  const sec = document.getElementById('saldos-edit-section')
+  if(sec) sec.style.display = 'none'
+}
+buildNavProjetos()
+buildProjTabs()
+renderDash()
+</script>
+
+
+</body></html>
